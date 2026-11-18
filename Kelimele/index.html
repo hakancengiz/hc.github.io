@@ -1,0 +1,1774 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110d1c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kelimele">
+  <meta name="description" content="Kelimele, 4, 5 veya 6 harfli gizli kelimeyi altı tahminde bulmaya çalıştığın Türkçe kelime oyunu.">
+  <title>Kelimele · Türkçe Kelime Oyunu</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="./img/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="./img/apple-touch-icon.png" sizes="180x180">
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f4f0fb;
+      --paper: #fcfaff;
+      --ink: #201631;
+      --muted: #645773;
+      --primary: #5935a4;
+      --action-ink: #fff;
+      --accent: #e2d4ff;
+      --accent-ink: #382063;
+      --accent-hover: #d8c4ff;
+      --line: #e0d8eb;
+      --soft: #f0e8fb;
+      --hover: #e9dff5;
+      --tile-bg: #f5effa;
+      --tile-edge: #e6dcef;
+      --active-edge: #b6a3cb;
+      --filled-bg: #ece2fa;
+      --filled-edge: #9679bc;
+      --caret: #7545bd;
+      --key-bg: #ece5f5;
+      --key-action: #ded1ef;
+      --key-shadow: #36214d26;
+      --correct: #286c57;
+      --present: #f2ca70;
+      --absent: #645974;
+      --error: #9a3153;
+      --backdrop: #1b102980;
+      --shadow: #37225924;
+      --glow: #bca1f43b;
+      --board-glow: #d9c8fa38;
+      font-family: "Aptos", "Segoe UI", system-ui, sans-serif;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #110d1c;
+      --paper: #1b1428;
+      --ink: #f7efff;
+      --muted: #c2b3d2;
+      --primary: #c5a6ff;
+      --action-ink: #26163f;
+      --accent: #dcc5ff;
+      --accent-ink: #2e174c;
+      --accent-hover: #eadcff;
+      --line: #3b2d4d;
+      --soft: #2b1e3c;
+      --hover: #36264d;
+      --tile-bg: #261b36;
+      --tile-edge: #403052;
+      --active-edge: #705886;
+      --filled-bg: #392652;
+      --filled-edge: #9e7cc4;
+      --caret: #d0aaff;
+      --key-bg: #382a4a;
+      --key-action: #493460;
+      --key-shadow: #0f09198f;
+      --correct: #2c715d;
+      --present: #ebc372;
+      --absent: #5c526c;
+      --error: #ffafc9;
+      --backdrop: #100919ba;
+      --shadow: #09051186;
+      --glow: #6636a13d;
+      --board-glow: #7d48b824;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 280px;
+      min-height: 440px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      background: radial-gradient(ellipse at 50% 0%, var(--glow), transparent 68%) var(--canvas);
+      color: var(--ink);
+    }
+    button, select { font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button { color: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--caret); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    svg { width: 18px; height: 18px; flex: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    .site-header { border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+    .header-inner {
+      max-width: 662px;
+      min-height: 51px;
+      margin: auto;
+      padding-inline: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 23px; font-weight: 850; letter-spacing: -.055em; }
+    .brand-mark {
+      display: grid;
+      grid-template-columns: repeat(2, 6px);
+      gap: 2px;
+      place-content: center;
+      width: 29px;
+      height: 29px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #8359db, #6340ac);
+      box-shadow: inset 0 1px 0 #ffffff38;
+    }
+    .brand-mark i { width: 6px; height: 6px; border-radius: 1px; background: #f5eaff; animation: type-pop .28s backwards; }
+    .brand-mark i:nth-child(2) { animation-delay: .05s; }
+    .brand-mark i:nth-child(3) { animation-delay: .10s; }
+    .brand-mark i:last-child { opacity: .48; animation-delay: .15s; }
+    .header-actions { display: flex; gap: 3px; }
+    .utility, .surrender, .close, .primary, .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 0 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+      font-size: 13px;
+      font-weight: 750;
+      white-space: nowrap;
+      transition: background-color .18s, transform .16s;
+    }
+    .icon-button { width: 42px; min-height: 42px; padding: 0; border-color: transparent; background: transparent; color: var(--muted); }
+    .icon-button:hover, .utility:hover, .close:hover { background: var(--hover); color: var(--ink); }
+    button:active:not(:disabled) { transform: scale(.95); }
+    .sun-icon, [data-theme="dark"] .moon-icon { display: none; }
+    [data-theme="dark"] .sun-icon { display: block; }
+
+    .layout { display: grid; width: min(100%, 662px); min-height: 0; margin: auto; height: 100%; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+    .game {
+      --tile-gap: clamp(4px, 1.4vw, 7px);
+      --key-height: clamp(35px, 6.6dvh, 59px);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: radial-gradient(ellipse at 50% 24%, var(--board-glow), transparent 68%) var(--paper);
+      box-shadow: 0 12px 36px var(--shadow);
+    }
+    .game-toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-bottom: 1px solid var(--line);
+    }
+    .select-wrap { position: relative; justify-self: start; }
+    .select-wrap svg { position: absolute; top: 50%; right: 8px; width: 14px; height: 14px; transform: translateY(-50%); pointer-events: none; }
+    select {
+      appearance: none;
+      min-height: 38px;
+      padding: 0 25px 0 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: var(--soft);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 750;
+    }
+    .surrender { grid-column: 3; justify-self: end; min-height: 38px; background: var(--soft); color: var(--ink); }
+    .surrender:hover { background: var(--hover); }
+    .surrender svg { width: 16px; height: 16px; }
+    .round-meta { display: grid; justify-items: center; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .steps { display: flex; gap: 3px; }
+    .steps i { width: 9px; height: 3px; border-radius: 3px; background: var(--line); transition: background-color .22s, transform .22s; }
+    .steps i[data-used] { background: var(--primary); }
+    .steps i[data-current] { background: var(--filled-edge); transform: scaleY(1.55); }
+
+    .play-area {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto auto;
+      min-height: 0;
+      padding-bottom: clamp(10px, 1.8dvh, 16px);
+    }
+    .board-space {
+      display: grid;
+      place-items: center;
+      container-type: size;
+      min-height: 0;
+      margin: 8px clamp(9px, 2vw, 16px) 0;
+    }
+    .board {
+      --tile: min(62px, 12vw, 8.5vh);
+      display: grid;
+      gap: var(--tile-gap);
+      width: max-content;
+      max-width: 100%;
+    }
+    .board:focus-visible { outline: none; }
+    @supports (width: 1cqh) {
+      .board {
+        --row-space: calc((100cqh - 5 * var(--tile-gap)) / 6);
+        --tile: min(62px, 12.8vw, var(--row-space), calc((100cqw - (var(--letters) - 1) * var(--tile-gap)) / var(--letters)));
+      }
+    }
+    .board-row { display: grid; gap: var(--tile-gap); grid-template-columns: repeat(var(--letters), var(--tile)); }
+    .tile {
+      display: grid;
+      place-items: center;
+      height: var(--tile);
+      border: 1px solid var(--tile-edge);
+      border-radius: clamp(5px, calc(var(--tile) * .16), 13px);
+      background: var(--tile-bg);
+      font-size: clamp(13px, calc(var(--tile) * .51), 32px);
+      font-weight: 850;
+      line-height: 1;
+    }
+    .board-row[data-active] .tile { background: var(--paper); border-color: var(--active-edge); }
+    .board-row[data-active] .tile[data-filled] { background: var(--filled-bg); border-color: var(--filled-edge); }
+    .board-row[data-active] .tile[data-caret] { border-color: var(--caret); box-shadow: inset 0 0 0 1px var(--caret); }
+
+    .message { margin: 0; padding: 3px 6px; min-height: 27px; display: grid; place-items: center; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 750; color: var(--primary); }
+    .message[data-tone="error"] { color: var(--error); }
+    .game-dock { width: 100%; max-width: 600px; min-height: calc(3 * var(--key-height) + 27px); margin: 0 auto; border-top: 1px solid var(--line); overflow: clip; }
+    .keyboard { display: grid; gap: 5px; padding: 7px clamp(6px, 2vw, 16px) 9px; touch-action: manipulation; animation: dialog-in .25s ease-out both; }
+    .key-row { display: flex; justify-content: center; gap: clamp(2px, 1vw, 6px); }
+    .key-row:not(:nth-child(2)) { margin-inline: 4%; }
+    .key {
+      flex: 1 1 0;
+      min-width: 0;
+      height: var(--key-height);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: var(--key-bg);
+      box-shadow: inset 0 -2px var(--key-shadow);
+      font-size: clamp(13px, 3.6vw, 19px);
+      font-weight: 800;
+      user-select: none;
+      transition: background-color .22s, color .22s, transform .14s, filter .14s;
+    }
+    .key.backspace { flex-grow: 1.85; background: var(--key-action); }
+    .key:active:not(:disabled) { transform: translateY(2px) scale(.94); filter: brightness(.91); }
+    @media (hover: hover) { .key:hover:not(:disabled) { filter: brightness(1.08); } }
+    .key:disabled { cursor: default; }
+    [data-mark="correct"] { --mark-bg: var(--correct); --mark-ink: #fff; }
+    [data-mark="present"] { --mark-bg: var(--present); --mark-ink: #362508; }
+    [data-mark="absent"] { --mark-bg: var(--absent); --mark-ink: #fff; }
+    [data-mark] { background: var(--mark-bg); color: var(--mark-ink); border-color: transparent; }
+
+    dialog {
+      width: min(440px, calc(100% - 28px));
+      max-height: calc(100% - 28px);
+      margin: auto;
+      padding: 20px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 25px 80px var(--shadow);
+      overscroll-behavior: contain;
+    }
+    dialog[open] { animation: dialog-in .28s cubic-bezier(.2,.75,.25,1) both; }
+    dialog::backdrop { background: var(--backdrop); animation: fade-in .25s both; }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    dialog h2 { margin: 0; font-size: 25px; line-height: 1.08; letter-spacing: -.04em; }
+    .close { width: 42px; padding: 0; flex: none; }
+    .dialog-copy { color: var(--muted); line-height: 1.5; margin: 16px 0 0; }
+    .dialog-actions { margin-top: 20px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .primary { color: var(--action-ink); background: var(--primary); border-color: transparent; }
+    .primary:hover { filter: brightness(1.1); }
+    .legend { display: grid; gap: 11px; margin: 17px 0 0; padding: 17px 0 0; border-top: 1px solid var(--line); list-style: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .legend li { display: flex; align-items: center; gap: 10px; }
+    .swatch { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-size: 13px; font-weight: 800; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+    .stat-grid > div { display: grid; gap: 2px; padding: 12px; background: var(--soft); border-radius: 9px; }
+    .stat-grid > div:last-child { grid-column: 1 / -1; }
+    .stat-grid dt { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .stat-grid dd { font-size: 24px; line-height: 1.1; font-weight: 800; margin: 0; order: -1; }
+    .distribution-title { font-size: 15px; margin: 0 0 8px; }
+    .distribution { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .distribution li { display: grid; grid-template-columns: 17px 1fr; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+    .bar { width: max(24px, var(--share)); background: var(--primary); color: var(--action-ink); text-align: right; padding: 3px 6px; border-radius: 4px; animation: bar-in .36s ease-out both; transform-origin: left; }
+    .bar[data-empty] { background: var(--soft); color: var(--muted); }
+
+    .round-result {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 6px;
+      min-height: calc(3 * var(--key-height) + 26px);
+      padding: 6px 8px;
+      background: radial-gradient(ellipse at bottom, var(--soft), transparent 75%);
+      animation: dialog-in .32s cubic-bezier(.2,.75,.25,1) both;
+    }
+    .round-result > :not(.confetti) { position: relative; }
+    .result-title { display: flex; align-items: center; gap: 7px; margin: 0; font-size: clamp(16px, 5vw, 23px); line-height: 1.1; letter-spacing: -.035em; }
+    .result-title svg { color: var(--primary); animation: badge-in .48s cubic-bezier(.22,.75,.28,1.25) both; }
+    .result-copy { margin: 0; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .result-word { display: flex; justify-content: center; gap: 5px; }
+    .result-letter {
+      display: grid;
+      place-items: center;
+      width: clamp(27px, 8.5vw, 38px);
+      aspect-ratio: 1;
+      border: 1px solid var(--filled-edge);
+      border-radius: 7px;
+      background: var(--filled-bg);
+      color: var(--ink);
+      font-size: clamp(15px, 4.6vw, 20px);
+      font-weight: 850;
+      animation: badge-in .48s cubic-bezier(.22,.75,.28,1.25) both;
+      animation-delay: calc(.08s + var(--position) * .065s);
+    }
+    .result-restart { margin-top: 1px; min-width: 152px; min-height: 36px; animation: badge-in .48s .16s cubic-bezier(.22,.75,.28,1.25) both; }
+    .round-result[data-outcome="won"] .result-restart { background: var(--accent); color: var(--accent-ink); }
+    .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+    .confetti i {
+      position: absolute;
+      top: -12px;
+      left: var(--x);
+      width: 7px;
+      height: 11px;
+      border-radius: 2px;
+      background: var(--confetti-color);
+      animation: confetti-fall var(--duration) var(--delay) ease-out both;
+    }
+
+    @keyframes type-pop { from { transform: scale(.88); } 62% { transform: scale(1.09); } to { transform: scale(1); } }
+    .tile[data-revealing] {
+      animation: tile-reveal .42s calc(var(--position) * .085s) cubic-bezier(.42,0,.25,1) both;
+    }
+    @keyframes tile-reveal {
+      0%, 49% { background: var(--filled-bg); color: var(--ink); border-color: var(--filled-edge); }
+      50%, 100% { background: var(--mark-bg); color: var(--mark-ink); border-color: transparent; }
+      0%, 100% { transform: perspective(320px) rotateX(0); }
+      49% { transform: perspective(320px) rotateX(-90deg); animation-timing-function: steps(1, end); }
+      50% { transform: perspective(320px) rotateX(90deg); }
+    }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+    @keyframes badge-in { from { opacity: 0; transform: translateY(14px) scale(.55) rotate(-12deg); } to { opacity: 1; transform: none; } }
+    @keyframes confetti-fall {
+      0% { opacity: 0; transform: translateY(-8px) rotate(0deg); }
+      13% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--drift), 380px) rotate(var(--spin)); }
+    }
+    @keyframes bar-in { from { transform: scaleX(.25); opacity: .5; } to { transform: scaleX(1); opacity: 1; } }
+
+    @media (max-width: 640px) {
+      .layout { padding: 0 max(0px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0px, env(safe-area-inset-left)); }
+      .game { border: 0; border-radius: 0; box-shadow: none; }
+      .header-inner { padding-left: max(11px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+    }
+    @media (max-width: 365px) {
+      .surrender { padding-inline: 7px; }
+      .surrender svg { display: none; }
+      .game-toolbar { padding-inline: 8px; }
+      .key { border-radius: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .confetti { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <h1 class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        Kelimele
+      </h1>
+      <nav class="header-actions" aria-label="Oyun menüsü">
+        <button class="icon-button" type="button" data-dialog="help" aria-label="Nasıl oynanır?" title="Nasıl oynanır?">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 0 1 5.3.6c0 2-2.7 2.2-2.7 4M12 17h.01"/></svg>
+        </button>
+        <button class="icon-button" type="button" data-dialog="stats" aria-label="İstatistikler" title="İstatistikler">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16M7 16v-4m5 4V5m5 11V9"/></svg>
+        </button>
+        <button class="icon-button" type="button" id="theme" aria-label="Karanlık mod" aria-pressed="false" title="Karanlık mod">
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1a9 9 0 1 0 9.9 9.9Z"/></svg>
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="game" aria-label="Kelime oyunu">
+      <div class="game-toolbar">
+        <div class="select-wrap">
+          <select id="length" aria-label="Kelime uzunluğu">
+            <option value="random">Rastgele</option>
+            <option value="4">4 harf</option>
+            <option value="5">5 harf</option>
+            <option value="6">6 harf</option>
+          </select>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </div>
+        <div class="round-meta">
+          <div><span id="round-length"></span><span id="attempts"></span></div>
+          <div class="steps" id="steps" aria-hidden="true"></div>
+        </div>
+        <button class="surrender" type="button" id="surrender">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>
+          <span>Pes et</span>
+        </button>
+      </div>
+      <div class="play-area">
+        <div class="board-space">
+          <div class="board" id="board" role="group" aria-label="Tahmin tahtası" tabindex="-1"></div>
+        </div>
+        <p class="message" id="message" role="status" aria-atomic="true"></p>
+        <div class="sr-only" id="announcement" aria-live="polite"></div>
+        <div class="game-dock">
+          <div class="keyboard" id="keyboard" role="group" aria-label="Türkçe ekran klavyesi"></div>
+          <section class="round-result" id="round-result" aria-labelledby="result-title" hidden>
+            <div class="confetti" id="confetti" aria-hidden="true"></div>
+            <h2 class="result-title" id="result-title">
+              <svg id="result-trophy" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5h12v8a6 6 0 0 1-12 0V5Zm0 3H5v4a4 4 0 0 0 5 4m12-8h5v4a4 4 0 0 1-5 4m-6 3v7m-5 0h10"/><path d="m14 12 1.4 1.4 2.6-2.6"/></svg>
+              <span id="result-heading"></span>
+            </h2>
+            <p class="result-copy" id="result-copy"></p>
+            <div class="result-word" id="result-word" role="img"></div>
+            <button class="primary result-restart" type="button" id="result-restart">Yeni oyun</button>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="dialog-head">
+      <h2 id="help-title">Nasıl oynanır?</h2>
+      <button type="button" class="close" data-close aria-label="Kapat">✕</button>
+    </div>
+    <p class="dialog-copy">Gizli kelimeyi bulmak için 6 hakkın var. Ekrandaki veya fiziksel klavyendeki harflerle bir kelime yaz. Son kutu dolduğunda tahminin otomatik değerlendirilir.</p>
+    <ul class="legend">
+      <li><span class="swatch" data-mark="correct" aria-hidden="true">K</span> Doğru harf, doğru yer</li>
+      <li><span class="swatch" data-mark="present" aria-hidden="true">A</span> Doğru harf, farklı yer</li>
+      <li><span class="swatch" data-mark="absent" aria-hidden="true">L</span> Eşleşmeyen harf</li>
+    </ul>
+    <p class="dialog-copy">Menüden 4, 5 veya 6 harfi seçebilirsin. Rastgele mod, her yeni oyunda uzunluğu senin için seçer.</p>
+    <div class="dialog-actions"><button class="primary" type="button" data-close>Oyuna dön</button></div>
+  </dialog>
+
+  <dialog id="stats" aria-labelledby="stats-title">
+    <div class="dialog-head">
+      <h2 id="stats-title">İstatistikler</h2>
+      <button type="button" class="close" data-close aria-label="Kapat">✕</button>
+    </div>
+    <dl class="stat-grid">
+      <div><dt>Oynanan</dt><dd id="played">0</dd></div>
+      <div><dt>Kazanılan</dt><dd id="wins">0</dd></div>
+      <div><dt>Kaybedilen</dt><dd id="losses">0</dd></div>
+      <div><dt>Pes edilen</dt><dd id="surrenders">0</dd></div>
+      <div><dt>Kazanma oranı</dt><dd id="rate">%0</dd></div>
+    </dl>
+    <h3 class="distribution-title">Kaçıncı tahminde bildin?</h3>
+    <ol class="distribution" id="distribution"></ol>
+  </dialog>
+
+  <dialog id="restart" aria-labelledby="restart-title" aria-describedby="restart-copy">
+    <div class="dialog-head">
+      <h2 id="restart-title">Yeni oyun başlatılsın mı?</h2>
+      <button type="button" class="close" data-close aria-label="Kapat">✕</button>
+    </div>
+    <p class="dialog-copy" id="restart-copy"></p>
+    <div class="dialog-actions">
+      <button class="utility" type="button" data-close autofocus>Devam et</button>
+      <button class="primary" type="button" id="confirm-restart">Yeni oyun</button>
+    </div>
+  </dialog>
+
+  <script id="answer-pool" type="application/json">
+{
+  "4": [
+    "ABLA ACİL ACİZ AÇIK AÇMA ADAK ADAM ADAY ADET ADIM ADİL ADLI ADLİ AFET AFİŞ AĞAÇ AĞDA AĞIR AĞIZ AĞRI",
+    "AHIR AİLE AJAN AKAR AKIL AKIM AKIN AKIŞ AKİL AKLİ AKSİ AKUT ALAN ALAY ALÇI ALEM ALET ALEV ALFA ALGI",
+    "ALIM ALIŞ ALİM ALMA ALTI ALTO AMAÇ AMAN AMCA AMİN AMİR AMMA ANCA ANIT ANKA ANMA ANNE AORT ARAÇ ARAF",
+    "ARGO ARİF ARKA ARPA ARSA ARTI ARZU ASAL ASIK ASIL ASIR ASİL ASİT ASKI ASLA ASMA AŞÇI AŞIK ATAK ATAR",
+    "ATEŞ ATIK ATIM ATIŞ ATKI ATLI ATOM AVCI AVLU AVRO AVUÇ AYAK AYAR AYAZ AYET AYIK AYIN AYIP AYİN AYLA",
+    "AYNA AYNI AYNİ AYRI AZAP AZAR AZAT AZİM AZİZ BABA BACA BALE BALO BANK BANT BARİ BARO BATI BAZI BEBE",
+    "BEKA BELA BENT BERE BERİ BERK BETA BİLE BİNA BİRA BİRİ BLOK BLÖF BLUZ BOĞA BOKS BONE BONO BORA BORÇ",
+    "BORU BOYA BRİÇ BURA BURS BÜFE BÜRO BÜYÜ CADI CAKA CAMİ CANİ CELP CEZA CIVA CİCİ CİLA CİLT CİNS CİPS",
+    "CİRO CUMA CÜCE ÇABA ÇAKI ÇALI ÇAPA ÇARE ÇARK ÇATI ÇEKİ ÇENE ÇETE ÇİFT ÇİLE ÇİTA ÇİVİ ÇOĞU DADI DAHA",
+    "DAHİ DAİM DAİR DAMA DANA DANS DARA DARP DART DAVA DAYI DEDE DEFA DEHA DELİ DEMO DENK DEPO DERE DERİ",
+    "DERS DERT DEVA DEVE DİNÇ DİNİ DİRİ DİSK DİVA DİYE DİZİ DOĞA DOĞU DOKU DOLU DOST DÖRT DRAM DUYU DÜET",
+    "ECZA EDER EFOR EĞER EĞİK EĞİM EĞRİ EHLİ EKİM EKİN EKİP EKSİ EKŞİ ELÇİ ELİM ELİT ELLİ ELMA EMEK EMİN",
+    "EMİR EMME ENSE EPEY EPİK ERİK ESAS ESEN ESER ESİN ESİR ESKİ EŞEK EŞİT EŞLİ EŞYA ETEK ETER ETİK ETKİ",
+    "ETLİ EVET EVLİ EVRE EYER EZGİ EZİK EZME FAAL FAİL FAİZ FAKS FANİ FARE FARK FARZ FAUL FECİ FEDA FELÇ",
+    "FENA FIÇI FİİL FİLE FİLM FİLO FİRE FİŞE FLAŞ FLOŞ FLÜT FORM FOTO FREN FUAR FÜZE GAGA GALA GAMA GASP",
+    "GAZİ GEBE GECE GEMİ GENÇ GENE GERİ GEZİ GIDA GINA GİBİ GİŞE GOLF GÖRE GRAM GREV GRİP GRUP GURU GÜVE",
+    "GÜYA HACI HADİ HAİN HALA HALE HALI HALK HALT HANE HANİ HARA HARÇ HARE HARF HARP HATA HAVA HEBA HELE",
+    "HIRS HİLE HOBİ HOCA ILIK IRAK ISKA IŞIK IŞIN İADE İBRE İCAP İCAT İCRA İÇİN İÇKİ İÇLİ İDAM İDOL İFŞA",
+    "İĞNE İKAZ İKEN İKİZ İKNA İLAÇ İLAN İLÇE İLGİ İLİK İLKE İLLA İLLE İMAJ İMAL İMAM İMAN İMGE İMHA İMZA",
+    "İNAT İNCE İNCİ İNEK İNİŞ İNME İNŞA İPEK İRİS İSİM İŞÇİ İŞTE İTME İYON İZAH İZCİ İZİN JANT JEST JÖLE",
+    "JUDO JÜRİ KABA KAFA KAFE KAFİ KAKA KALE KALP KAMA KAMP KAMU KANO KAOS KAPI KARA KARE KARI KARO KART",
+    "KASA KASE KASK KAST KAŞE KATI KATİ KAYA KAZA KAZI KEÇİ KEDİ KENE KERE KESE KEZA KINA KIRK KISA KITA",
+    "KIYI KİLO KİMİ KİRA KİŞİ KİVİ KLAN KLAS KLİK KLİP KLON KLOR KOCA KOKU KOLA KOLİ KOMA KONT KONU KORO",
+    "KORU KOŞU KOVA KOYU KOZA KÖLE KÖŞE KÖTÜ KRAL KREM KREP KREŞ KRİZ KROM KUĞU KULE KUMA KUPA KURA KURS",
+    "KURT KURU KUTU KUYU KUZU KÜPE KÜRE KÜRK LALE LAMA LAPA LEKE LENF LENS LİNÇ LİNK LİRA LİSE LOBİ LOCA",
+    "LOTO LÜKS MAAŞ MAÇA MAÇO MAİL MAKİ MALİ MALT MAMA MANA MANİ MARK MARŞ MART MASA MAVİ MAYA MAYO MAZİ",
+    "MEGA MENÜ MERA MERT MEST MEŞE MEZE MİDE MİNE MİNİ MODA MOLA MONT MORS MUAF MÜLK MÜZE NANE NARA NEON",
+    "NEŞE NİCE NİNE NİYE NOEL NORM NOTA OBEZ OBJE OBUR OCAK ODAK ODUN OĞUL OKÇU OKUL OKUR OLAY OLGU OLTA",
+    "OLUK OMUZ ONAY ONCA ONUR ORAN ORDU ORTA OTEL OTUZ OVAL OYMA OYSA OYUK OYUN ÖBÜR ÖDEV ÖDÜL ÖDÜN ÖFKE",
+    "ÖĞLE ÖĞÜN ÖĞÜT ÖKÜZ ÖLÇÜ ÖLÜM ÖMÜR ÖNCE ÖNCÜ ÖNEM ÖRGÜ ÖRTÜ ÖYKÜ ÖYLE ÖZGÜ ÖZÜR PAÇA PAHA PALA PANO",
+    "PARA PARK PAŞA PEKİ PENS PERİ PİKE PİPO PİST PLAJ PLAK PLAN POST PRİM PUAN PUMA PUSU RAST RAZI REİS",
+    "RENK REST RIZA RİCA RİNG RİSK ROTA RULO RÜYA SAAT SADE SAHA SAHİ SAKA SAKİ SALI SAPA SARI SAYI SEMT",
+    "SENE SERA SERİ SERT SEVK SIKI SIRA SIRT SIVI SİNE SİRK SİTE SKOR SMAÇ SOBA SODA SOLO SORU SOYA SÖRF",
+    "SPOR STİL STOK SULH SULU SUNİ SÜRE SÜRÜ ŞAİR ŞAKA ŞANS ŞARJ ŞART ŞATO ŞEMA ŞEYH ŞİFA ŞİİR ŞİŞE ŞORT",
+    "ŞUBE TABİ TAHT TAKI TANE TANK TAPU TART TARZ TASA TAVA TAYT TAZE TAZI TEKE TEMA TEPE TERK TERS TEST",
+    "TEYP TIPA TİPİ TOKA TREN TRİP TURA TURP TÜRK TÜYO UCUZ UÇAK UÇUK UÇUŞ UFAK UĞUR ULAK ULUS UMUT USLU",
+    "USUL UŞAK UYDU UYKU UYUM UYUZ UZAK UZAY UZUN ÜCRA ÜLKE ÜMİT ÜNLÜ ÜRÜN ÜVEY ÜZÜM VAAT VAAZ VADİ VAİZ",
+    "VAKA VALE VALİ VALS VEBA VEDA VELİ VERİ VETO VEYA VİDA VİNÇ VİZE VOLT YAHU YAKA YALI YAMA YANİ YAPI",
+    "YARA YARI YASA YAYA YAZI YEDİ YELE YENİ YETİ YİNE YÖRE YURT YUVA YÜCE ZAPT ZARF ZEKA ZEKİ ZEVK ZIRH",
+    "ZİRA ZULA"
+  ],
+  "5": [
+    "ABONE ACABA ACELE ACEMİ ACILI AÇLIK AÇMAK AÇMAZ ADETA ADRES ADSIZ AHALİ AHBAP AHENK AHİZE AHLAK AHMAK",
+    "AHŞAP AJANS AKICI AKORT AKREP AKSAM AKSAN AKŞAM AKTAR AKTİF AKTÖR ALAKA ALARM ALBAY ALBÜM ALÇAK ALICI",
+    "ALKIŞ ALKOL ALMAK ALTIN AMBAR AMPUL ANCAK ANDAÇ ANKET ANLAM ANLIK ANMAK ANONS ANTEN ANTİK APTAL ARABA",
+    "ARACI ARADA ARAMA ARAZİ ARENA ARIZA ARMUT ARSIZ ARŞİV ARTER ARTIK ARTIŞ ASABİ ASILI ASKER ASLAN ASLEN",
+    "ASMAK ASTIM AŞAĞI AŞAMA AŞIRI AŞİNA AŞMAK ATAMA ATICI ATLAS ATLET ATMAK AVANS AVARE AYDIN AYGIR AYGIT",
+    "AYIRT AYLAK AYLIK AYNEN AYRAN AYRIM AZAMİ AZGIN AZILI BACAK BADEM BAGAJ BAĞIM BAĞIŞ BAĞLI BAHAR BAHÇE",
+    "BAHİS BAKAN BAKIM BAKIR BAKIŞ BAKİR BALIK BALLI BALON BALTA BAMBU BANDO BANKA BANYO BARAJ BARIŞ BARİZ",
+    "BARON BARUT BASIM BASIN BASİL BASİT BASKI BAŞAK BAŞKA BAŞLI BAŞTA BATIK BATIL BATON BAVUL BAYAN BAYAT",
+    "BAZEN BAZLI BEBEK BEDEL BEDEN BEKAR BEKÇİ BELEŞ BELGE BELKİ BELLİ BENCE BESİN BESTE BEŞİK BEŞLİ BETER",
+    "BETON BEYAN BEYAZ BEYİN BIÇAK BIYIK BİBER BİÇİM BİLEK BİLET BİLGE BİLGİ BİLİM BİRAZ BİRER BİREY BİRİM",
+    "BİTAP BİTİK BİTİŞ BİTKİ BİZON BLOKE BODUR BOĞAZ BOLCA BOMBA BORDO BORSA BOYLU BOYUN BOYUT BOZMA BOZUK",
+    "BÖCEK BÖLGE BÖLÜK BÖLÜM BÖREK BÖYLE BRAVO BRONZ BUCAK BUÇUK BUGÜN BUHAR BUKET BULGU BULUŞ BULUT BUNAK",
+    "BUNCA BURCU BURUN BUZLU BUZUL BÜCÜR BÜTÇE BÜTÜN BÜYÜK CADDE CAHİL CANLI CASUS CAZİP CEBİR CEKET CENİN",
+    "CEPHE CESET CESUR CEVAP CEVİZ CEZAİ CILIZ CİDDİ CİĞER CİHAZ CİMRİ CİRİT CİSİM COŞKU CÜMLE CÜRET ÇABUK",
+    "ÇADIR ÇAĞRI ÇAKAL ÇAKIL ÇAKMA ÇALAR ÇAMUR ÇANAK ÇANTA ÇAPLI ÇARPI ÇATAL ÇAVUŞ ÇAYIR ÇEKER ÇEKİÇ ÇEKİK",
+    "ÇEKİM ÇEKİŞ ÇELİK ÇELLO ÇELME ÇEREZ ÇEŞİT ÇEŞME ÇETİN ÇEVİK ÇEVRE ÇEYİZ ÇIĞIR ÇIKAR ÇIKIŞ ÇINAR ÇIRAK",
+    "ÇITIR ÇİÇEK ÇİFTE ÇİLEK ÇİLLİ ÇİMEN ÇİZGİ ÇİZİK ÇİZİM ÇOBAN ÇOCUK ÇOĞUL ÇOKÇA ÇOKLU ÇOMAK ÇORAK ÇORAP",
+    "ÇORBA ÇÖKÜŞ ÇÖMEZ ÇÖPÇÜ ÇÖREK ÇÖZÜM ÇUBUK ÇUKUR ÇUVAL ÇÜNKÜ ÇÜRÜK DAĞCI DAHİL DAİMA DAİMİ DAİRE DAKİK",
+    "DALAK DALGA DALIŞ DAMAK DAMAR DAMAT DAMGA DAMLA DARBE DAVET DAVUL DAYAK DEFİN DEĞER DEĞİL DEĞİN DEKAN",
+    "DEKOR DELİK DELİL DELTA DEMEÇ DEMEK DEMET DEMİN DEMİR DENEK DENEY DENGE DENİZ DENLİ DERGİ DERİN DESEN",
+    "DESTE DETAY DEVAM DEVİR DEVRE DEYİM DEYİŞ DIŞKI DİĞER DİKEN DİKEY DİKİŞ DİKİZ DİKTE DİLEK DİLİM DİLLİ",
+    "DİNAR DİREK DİSKO DİŞÇİ DİŞLİ DİVAN DİYAR DİYET DİZEL DİZİN DOBRA DOĞAL DOĞAN DOĞRU DOĞUM DOĞUŞ DOKUZ",
+    "DOLAP DOLAR DOLGU DOLMA DOMUZ DONÖR DONUK DORUK DOSYA DÖKÜM DÖNEK DÖNEM DÖNER DÖNGÜ DÖNÜK DÖNÜM DÖNÜŞ",
+    "DÖVİZ DÖVME DÖVÜŞ DRAMA DUBLE DUDAK DUMAN DURAK DURUM DURUŞ DUVAR DUYAR DUYGU DUYUM DÜDÜK DÜĞME DÜĞÜM",
+    "DÜĞÜN DÜMEN DÜNKÜ DÜNYA DÜRTÜ DÜRÜM DÜŞES DÜŞME DÜŞÜK DÜŞÜŞ DÜZEN DÜZEY EBEDİ EDEBİ EFEKT EGZOZ EĞMEK",
+    "EJDER EKLEM EKLER EKMEK EKRAN EKSİK ELBET ELEME ELMAS EMİCİ EMLAK EMMEK ENAYİ ENDER ENFES ENGEL ENGİN",
+    "ENKAZ ENZİM ERDEM ERGEN ERİME ERKEK ERKEN ERMEK ERMİŞ ERZAK ESMER ESNAF ESNEK ESPRİ ESRAR EŞARP EŞLİK",
+    "EŞSİZ ETKEN ETKİN ETMEK ETMEN ETNİK ETRAF EVCİL EVLAT EVRAK EVREN EVRİM EVSİZ EVVEL EYLEM EYLÜL EYVAH",
+    "EZELİ EZİCİ EZMEK FACİA FAHRİ FAKAT FAKİR FALAN FALCI FAYDA FAZLA FENER FERAH FETÜS FEVRİ FIKRA FIRÇA",
+    "FIRIN FITIK FİBER FİDAN FİDYE FİGÜR FİKİR FİKRİ FİLAN FİNAL FİRAR FİRMA FİSKE FİŞEK FİTİL FİYAT FİZİK",
+    "FLORA FLÖRT FONDA FORMA FOSİL GAFİL GALİP GALON GARAJ GARİP GAYET GAYRİ GAZLI GAZOZ GEÇİM GEÇİŞ GEÇİT",
+    "GEDİK GELİN GELİR GELİŞ GENEL GENİŞ GERÇİ GEREK GETTO GEYİK GICIK GICIR GIPTA GİDİŞ GİRİŞ GİTAR GİYİM",
+    "GİYSİ GİZEM GİZLİ GORİL GOTİK GÖBEK GÖĞÜS GÖLET GÖLGE GÖNÜL GÖREV GÖRGÜ GÖRME GÖRÜŞ GÖVDE GÖZCÜ GÖZDE",
+    "GÖZLÜ GUGUK GURME GURUR GÜBRE GÜÇLÜ GÜLLE GÜLÜŞ GÜMÜŞ GÜNAH GÜNEŞ GÜNEY GÜREŞ GÜVEÇ GÜVEN GÜZEL HABER",
+    "HACİZ HADIM HAFİF HAFTA HAKEM HAKİM HAKLI HALAT HALAY HALEN HALKA HAMAM HAMLE HAMUR HANGİ HANIM HAPİS",
+    "HARAÇ HARAM HARAP HARBİ HAREM HARİÇ HASAR HASAT HASIR HASTA HAŞAT HAŞİN HATTA HATUN HAVAİ HAVAN HAVLU",
+    "HAVUÇ HAVUZ HAYAL HAYAT HAYDİ HAYIR HAYLİ HAZIR HAZİN HEDEF HEKİM HELAL HEMEN HENÜZ HEPSİ HERİF HESAP",
+    "HEVES HEYBE HEYET HIYAR HIZLA HIZLI HİLAL HİNDİ HİSSE HİTAP HOKEY HOROZ HOŞÇA HÖDÜK HUKUK HURDA HURMA",
+    "HUSUS HUYLU HUZUR HÜCRE HÜCUM HÜKÜM HÜZÜN IRKÇI ISLAH ISLAK ISLIK ISRAR ISSIZ İBRET İÇERİ İÇMEK İÇSEL",
+    "İÇTEN İDARE İDARİ İDDİA İDEAL İDMAN İDRAK İDRAR İFADE İFLAH İFLAS İHBAR İHLAL İHMAL İHRAÇ İKİLİ İKLİM",
+    "İKMAL İKRAM İKSİR İLAHİ İLAVE İLERİ İLETİ İLHAM İLKEL İMDAT İMKAN İNANÇ İNCİR İNFAZ İNKAR İNMEK İNSAN",
+    "İPLİK İPTAL İPUCU İRADE İRONİ İSHAL İSPAT İSRAF İSTEK İSYAN İŞGAL İŞLEM İŞLEV İŞSİZ İŞTAH İTAAT İTHAF",
+    "İTHAL İTİCİ İTMEK İYİCE İZOLE JETON JİLET JOKER JOKEY KABAK KABIZ KABİN KABİR KABLO KABUK KABUL KABUS",
+    "KAÇAK KAÇIK KAÇIŞ KADAR KADEH KADEM KADER KADIN KADİM KADRO KAFES KAĞIT KAHİN KAHVE KAHYA KAİDE KAKAO",
+    "KALAN KALÇA KALEM KALIN KALIP KAMIŞ KANAL KANAT KANCA KANIT KANKA KANLI KANUN KAPAK KAPAN KAPLI KARAR",
+    "KARGA KARGO KARIN KARIŞ KARLI KARMA KARŞI KASAP KASET KASIK KASIM KASLI KASTİ KAŞAR KAŞIK KAŞİF KATAR",
+    "KATIR KATİL KATKI KATLI KAVAL KAVGA KAVUN KAYAK KAYAR KAYGI KAYIK KAYIN KAYIP KAYIŞ KAYIT KAYMA KAZAK",
+    "KAZAN KAZIK KAZMA KEBAP KEDER KEFİL KELLE KEMAN KEMER KEMİK KENAR KENDİ KEPÇE KESAT KESER KESİK KESİM",
+    "KESİN KEŞİF KEŞİŞ KEŞKE KETEN KEYFİ KEYİF KILIÇ KILIF KILIK KILLI KIRIK KISIK KISIM KISIR KISMİ KITIR",
+    "KIYAK KIYIM KIYMA KIZAK KIZIL KİBAR KİBİR KİLER KİLİT KİMSE KİMYA KİRAZ KİREÇ KİRLİ KİRPİ KİTAP KİTLE",
+    "KLİMA KLİŞE KOBAY KOBRA KOĞUŞ KOLAY KOLEJ KOLLU KOLON KOLYE KOMİK KOMŞU KOMUT KONAK KONUK KONUM KONUT",
+    "KOPUK KOPYA KORKU KORNA KORSE KOŞUL KOVAN KOYUN KÖFTE KÖHNE KÖKEN KÖKLÜ KÖMÜR KÖPEK KÖPRÜ KÖPÜK KÖYLÜ",
+    "KRAMP KREDİ KREMA KROŞE KUBBE KUCAK KUDUZ KUKLA KULAK KULÜP KUMAR KUMAŞ KUMLU KUPON KURAK KURAL KURGU",
+    "KURUL KURUM KURUŞ KURYE KUSUR KUŞAK KUŞKU KUTLU KUTUP KUZEN KUZEY KÜÇÜK KÜFLÜ KÜFÜR KÜLÇE KÜMES KÜREK",
+    "KÜSUR KÜTLE KÜTÜK KÜVET LADİN LAĞIM LAKAP LAKİN LAMBA LANET LARVA LAYIK LAZER LAZIM LEĞEN LEVHA LEVYE",
+    "LEZİZ LİDER LİKÖR LİMAN LİMİT LİMON LİSAN LİSTE LİTRE LOKAL LOKMA LONCA LÜTUF LÜZUM MADAM MADDE MADDİ",
+    "MADEM MADEN MAFYA MAHAL MAKAM MAKAS MAKET MAKUL MALİK MALUM MAMBO MANAV MANGA MANGO MARKA MARTI MARUL",
+    "MARUZ MASAJ MASAL MASKE MASÖR MASUM MATEM MAYIN MAYIS MAZUR MECAZ MEDYA MEĞER MEKAN MEKİK MELEK MELEZ",
+    "MEMUR MERAK MERCİ MERMİ MESAİ MESAJ MESUT MEŞRU METAL METAN METİN METRE METRO MEVKİ MEVZU MEYVE MEZAR",
+    "MEZUN MISIR MİDYE MİKRO MİLİS MİLLİ MİMAR MİNİK MİRAS MİSAL MİYAV MİZAH MOBİL MODEL MONTE MORAL MOTEL",
+    "MOTOR MÖSYÖ MUCİT MUMYA MUSON MUTLU MÜDÜR MÜHİM MÜHÜR MÜJDE MÜZİK NABIZ NADİR NAHOŞ NAKİL NAKİT NAKLİ",
+    "NAMAZ NAMLU NAMUS NARİN NASIL NASİP NAZAR NAZİK NEDEN NEFES NEFİS NEHİR NEMLİ NESİL NESNE NEYSE NEZLE",
+    "NİÇİN NİHAİ NİKAH NİMET NİNNİ NİSAN NİŞAN NİYET NOKTA NOTER NÖBET NUTUK NÜFUS NÜFUZ ODALI OĞLAN OKSİT",
+    "OKUMA OLASI OLGUN OLMAK OMLET ONLUK OPERA OPTİK ORADA ORASI ORGAN ORMAN ORTAK ORTAM OYNAK ÖBÜRÜ ÖDEME",
+    "ÖDLEK ÖDÜNÇ ÖĞLEN ÖKSÜZ ÖLÇEK ÖLÇÜM ÖLMEK ÖNDER ÖNERİ ÖNLEM ÖNLÜK ÖPMEK ÖRDEK ÖRGÜT ÖRNEK ÖTEKİ ÖTÜRÜ",
+    "ÖZGÜN ÖZGÜR ÖZLEM PABUÇ PAKET PALTO PAMUK PANDA PANEL PANİK PAPAZ PARÇA PARKA PARTİ PASİF PASLI PASTA",
+    "PATEN PAZAR PEDAL PEDER PEMBE PENÇE PERDE PERUK PEŞİN PIHTI PINAR PİKAP PİLAV PİLİÇ PİLOT PİŞTİ PİYON",
+    "PİZZA PLAKA PLATO PLAZA POKER POLEN POLİS POMPA POSTA POŞET PRENS PROJE PROVA PUDRA PÜRÜZ RADAR RADYO",
+    "RAHAT RAHİM RAHİP RAKAM RAKİP RAKUN RAMAK RAMPA RANZA RAPOR RAUNT REÇEL REFAH REHİN REJİM REKOR RESİM",
+    "RESMİ REŞİT REVİR REZİL RİTİM ROBOT RODEO ROKET ROMAN ROSTO ROZET RÖTAR RUBLE RUHEN RUHLU RULET RUTİN",
+    "RÜTBE SABAH SABIR SABİT SABUN SAÇLI SAÇMA SADIK SAFİR SAFRA SAĞCI SAĞIR SAHİL SAHİP SAHNE SAHRA SAHTE",
+    "SAKAL SAKAR SAKAT SAKIN SAKIZ SAKİN SAKLI SAKSI SALAK SALAM SALON SALSA SALYA SAMAN SAMBA SANAL SANAT",
+    "SANCI SANIK SANKİ SAPAN SAPLI SARAY SARGI SARMA SARPA SATEN SATIR SATIŞ SAUNA SAVAŞ SAVCI SAYFA SAYGI",
+    "SAYIM SAYIN SAZAN SEANS SEBEP SEBZE SEÇİM SEÇME SEDYE SEFER SEFİL SEKİZ SEKSİ SELAM SENCE SENET SEPET",
+    "SERAP SERÇE SERGİ SERİN SERUM SESLİ SEVER SEVGİ SEYİR SEZGİ SEZON SICAK SIÇAN SIFIR SIĞIR SIKÇA SINAV",
+    "SINIF SINIR SIRIK SISKA SITMA SIZMA SİBER SİCİL SİCİM SİFON SİHİR SİKKE SİLAH SİLİK SİMİT SİNEK SİNİR",
+    "SİNSİ SİNÜS SİPER SİREN SİRKE SİSLİ SİVİL SİVRİ SİYAH SİZCE SOFRA SOĞAN SOĞUK SOKAK SOLAK SOLCU SOLUK",
+    "SOMON SOMUN SOMUT SONDA SONRA SONUÇ SORGU SORUN SOSİS SOSLU SOYLU SOYUT SÖĞÜT SÖNÜK SÖZCÜ SÖZDE SÖZLÜ",
+    "SPREY START STRES SUBAY SUCUK SUÇLU SUFLE SUNUM SURAT SUSAM SUSUZ SÜLÜK SÜMÜK SÜPER SÜRAT SÜREÇ SÜRÜŞ",
+    "SÜSLÜ SÜTÇÜ SÜTLÜ SÜTUN SÜZME ŞAFAK ŞAHIS ŞAHİN ŞAHİT ŞAHSİ ŞANLI ŞAPKA ŞARAP ŞARKI ŞAYET ŞEHİR ŞEHİT",
+    "ŞEKER ŞEKİL ŞEREF ŞERİF ŞERİT ŞİFRE ŞİMDİ ŞİRİN ŞİŞME ŞOFÖR ŞÖLEN ŞÖYLE ŞUBAT ŞURUP ŞÜKÜR ŞÜPHE TABAK",
+    "TABAN TABİİ TABİP TABİR TABLO TABUR TABUT TACİZ TAHIL TAHTA TAKAS TAKIM TAKİP TAKLA TAKSİ TALAN TALEP",
+    "TALİH TALİM TALİP TAMAM TAMİR TANGO TANIK TANIM TANRI TAPAN TARAF TARAK TARIM TARİF TARİH TARLA TASMA",
+    "TAŞIT TAŞRA TATİL TATLI TAVAN TAVIR TAVİZ TAVUK TAVUS TAYFA TAYİN TEKER TEKİL TEKME TEKNE TELAŞ TELİF",
+    "TEMAS TEMEL TEMİN TEMİZ TEMPO TENHA TENİS TEORİ TEPKİ TEPSİ TERAS TERFİ TERİM TERLİ TERÖR TERZİ TESİR",
+    "TESİS TESTİ TETİK TEYİT TEYZE TIBBİ TIKIR TIPKI TIRAŞ TİLKİ TİPİK TİTİZ TOHUM TOKAT TOMAR TONİK TONLA",
+    "TOPAL TOPÇU TOPLU TOPUK TORBA TORUN TOTEM TOZLU TÖREN TÖVBE TUĞLA TUHAF TULUM TURBO TURNA TURNE TURŞU",
+    "TURTA TUTAM TUTAR TUTKU TUTUM TUZAK TUZLU TÜFEK TÜMEN TÜMÖR TÜNEL TÜRLÜ TÜTSÜ TÜTÜN TÜYLÜ UÇMAK UÇSUZ",
+    "UĞRAŞ UKALA UMMAK UMUMİ UNSUR UNVAN UTANÇ UYARI UYGAR UYGUN UYLUK UYSAL UZMAN ÜCRET ÜÇGEN ÜLSER ÜNİTE",
+    "ÜREME ÜRKEK ÜSTAT ÜSTÜN ÜZERE ÜZERİ ÜZGÜN ÜZMEK ÜZÜCÜ VAGON VAHİM VAHİY VAHŞİ VAKIF VAKİT VAKUM VALİZ",
+    "VARIŞ VARİL VARİS VAROŞ VASAT VATAN VEFAT VEKİL VERGİ VEZİR VICIK VİDEO VİLLA VİRAJ VİRAL VİRÜS VİSKİ",
+    "VİŞNE VİTES VOKAL VOLTA VOTKA VURGU VURUŞ VÜCUT YABAN YAĞCI YAĞIŞ YAĞLI YAĞMA YAHNİ YAHUT YAKIN YAKIT",
+    "YAKUT YALAN YALIN YAMAN YAMUK YANAK YANIK YANIT YANKI YANMA YAPAY YAPIM YAPMA YARAR YARGI YARIK YARIM",
+    "YARIN YARIŞ YASAK YASAL YASSI YAŞAM YAŞÇA YAŞLI YATAK YATAY YATIR YAVAN YAVAŞ YAVER YAVRU YAYAN YAYIN",
+    "YAYLI YAZAR YAZIK YAZIM YAZMA YEDEK YEĞEN YELEK YEMEK YEMİN YEMİŞ YENGE YENİK YEREL YERLİ YEŞİL YEŞİM",
+    "YETER YETİM YETKİ YIĞIN YIKIM YILAN YİĞİT YİRMİ YOĞUN YOKSA YOKUŞ YOLCU YONCA YORUM YOSUN YÖNLÜ YUDUM",
+    "YUFKA YULAF YUMRU YUNUS YÜKLÜ YÜREK YÜZDE YÜZER YÜZEY YÜZLÜ YÜZME YÜZÜK ZAFER ZALİM ZAMAN ZANLI ZARAR",
+    "ZARİF ZATEN ZAYIF ZEBRA ZEHİR ZEMİN ZERRE ZIMBA ZIRVA ZİHİN ZİHNİ ZİNDE ZİRVE ZİYAN ZOMBİ ZORBA ZORLA",
+    "ZORLU ZULÜM ZURNA ZÜPPE"
+  ],
+  "6": [
+    "ABARTI ABDEST ACAYİP ACENTE ACIKLI ACİLEN AÇIKÇA AÇILIŞ ADALET ADAPTE AFACAN AFERİN AFİYET AFOROZ",
+    "AĞABEY AĞLAMA AHLAKİ AİLEVİ AKASYA AKBABA AKILCI AKILLI AKINTI AKLAMA AKRABA AKSİNE AKTRİS ALACAK",
+    "ALAMET ALAYCI ALBİNO ALENEN ALERJİ ALEVLİ ALIMLI ALINTI ALIŞIK ALTMIŞ AMAÇLI AMATÖR AMİRAL ANALİZ",
+    "ANANAS ANARŞİ ANİDEN ANONİM ANTİKA APAÇIK ARALIK ARAYIŞ ARINMA ARITMA ARTİST ASALET ASFALT ASGARİ",
+    "ASILLI ASKERİ AŞİKAR ATEİST ATEŞLİ ATLAMA ATMACA ATOMİK ATÖLYE AVANAK AVATAR AVLAMA AVUKAT AYARLI",
+    "AYIRMA AYKIRI AYRICA AZALMA AZICIK AZİMLİ BADANA BAĞNAZ BAHANE BAHSET BAHŞİŞ BAKICI BAKKAL BALAYI",
+    "BALİNA BALKON BALYOZ BANDAJ BANKER BARAKA BARBAR BARDAK BARMEN BASILI BASINÇ BASKET BASKIN BASTON",
+    "BAŞARI BAŞKAN BAŞLIK BAŞROL BAŞTAN BATERİ BATILI BAYAĞI BAYGIN BAYKUŞ BAYPAS BAYRAK BAYRAM BAZISI",
+    "BECERİ BEDAVA BELALI BELLEK BENCİL BENLİK BENZER BENZİN BERAAT BERBAT BERBER BERDUŞ BERRAK BEŞLİK",
+    "BEYGİR BİFTEK BİKİNİ BİLGİN BİLİNÇ BİLMEK BİNİCİ BİNMEK BİRÇOK BİRDEN BİRİSİ BİRKAÇ BİRLİK BİTKİN",
+    "BİTMEK BİZZAT BODRUM BOĞMAK BOĞUCU BOKSÖR BOLLUK BOMBOŞ BONCUK BORÇLU BORNOZ BOŞLUK BOYALI BOYAMA",
+    "BOYKOT BOYNUZ BÖBREK BROŞÜR BUDALA BUĞDAY BULGUR BULMAK BULVAR BURADA BURASI BURSLU BUYRUK BÜLBÜL",
+    "BÜYÜCÜ BÜYÜLÜ BÜYÜME CAMBAZ CANDAN CANSIZ CAZİBE CELLAT CEMAAT CENNET CERRAH CEVHER CEYLAN CEZALI",
+    "CİDDEN CİNNET CİVARI CİVCİV CÖMERT CÜZDAN ÇAĞDAŞ ÇAKMAK ÇALMAK ÇAPKIN ÇAPRAZ ÇARÇUR ÇARPAN ÇARŞAF",
+    "ÇATLAK ÇAVDAR ÇAYLAK ÇEKİCİ ÇEKMEK ÇEMBER ÇENTİK ÇEYREK ÇIĞLIK ÇIKMAZ ÇIPLAK ÇİFTÇİ ÇİRKİN ÇİZMEK",
+    "ÇÖKMEK ÇÖMLEK ÇÖZMEK ÇÖZÜCÜ ÇÜRÜME DAHİLİ DAKİKA DALGIÇ DALGIN DALMAK DANDİK DANSÇI DANTEL DAVACI",
+    "DAVALI DAYALI DEFANS DEFİLE DEFİNE DEFTER DEĞNEK DEHŞET DEKORE DELEGE DELİCE DEMODE DENEME DEPREM",
+    "DERECE DERHAL DERTLİ DESTAN DESTEK DEVASA DEVLET DEVRİM DIŞARI DİKKAT DİLSİZ DİMDİK DİNDAR DİNGİL",
+    "DİNSEL DİPSİZ DİREKT DİRENÇ DİRSEK DİZAYN DOĞMAK DOKSAN DOKTOR DOLAYI DOLGUN DOLMAK DOLMUŞ DOMİNO",
+    "DOPİNG DOSTÇA DOYMAK DÖKMEK DÖNMEK DÖRTLÜ DÖŞEME DÖVMEK DUBLÖR DURGUN DURMAK DUYURU DÜELLO DÜMDÜZ",
+    "DÜRBÜN DÜRÜST DÜŞKÜN DÜŞMAN DÜZİNE ECZACI ECZANE EDİTÖR EFENDİ EFSANE EGEMEN EĞİMLİ EĞİTİM EKSTRA",
+    "ELBİSE ELEMAN ELMALI ELVEDA EMANET EMEKLİ EMPATİ ENDİŞE ENERJİ ENİŞTE EPEYCE ERİŞİM ERİŞTE ERTESİ",
+    "ESASEN ESASLI ESİNTİ ESKİCİ ESKRİM ETİKET ETKİLİ ETOBUR EVVELA EYALET EYLEME FAKTÖR FARAZİ FARKLI",
+    "FATURA FERYAT FINDIK FIRSAT FISTIK FİLETO FİLTRE FİNCAN FİRARİ FİSTAN FORMÜL FORVET FOSFOR FUTBOL",
+    "FÜZYON GADDAR GALERİ GALİBA GARSON GAYRET GAZETE GEÇİCİ GEÇMİŞ GELGİT GELMEK GEMİCİ GERÇEK GERGİN",
+    "GEVEZE GEVREK GEVŞEK GEZGİN GEZMEK GİRDAP GİRMEK GİTMEK GÖÇEBE GÖÇMEN GÖMLEK GÖMMEK GÖMÜLÜ GÖRMEK",
+    "GÖRSEL GÖRÜCÜ GÖZLEM GÖZLÜK GRAFİK GRANİT GÜÇLÜK GÜÇSÜZ GÜLÜNÇ GÜMRÜK GÜNCEL GÜNDEM GÜNDÜZ GÜNLÜK",
+    "HADİSE HAFIZA HAKSIZ HALSİZ HAMİLE HANÇER HANGAR HANTAL HARABE HARDAL HARİCİ HARİKA HASRET HASSAS",
+    "HAŞHAŞ HATALI HATIRA HAVALE HAVALI HAYDUT HAYLAZ HAYRAN HAYVAN HAZİNE HEDİYE HELYUM HENDEK HEPTEN",
+    "HERKES HEYBET HEYKEL HIRSIZ HİÇBİR HİJYEN HİKAYE HİLECİ HİLELİ HİPNOZ HİZMET HORMON HORTUM HOSTES",
+    "HOŞNUT HUYSUZ HÜSRAN ISINMA ISIRIK ISITMA IŞIKLI IŞILTI IZGARA İBADET İBARET İÇECEK İÇERİK İÇGÜDÜ",
+    "İÇİNDE İÇKİLİ İFTİRA İĞRENÇ İHANET İKAMET İKİLEM İKİNCİ İLGİLİ İLGİNÇ İLİŞKİ İLTİCA İMZALI İNATÇI",
+    "İNSANİ İNŞAAT İPOTEK İRONİK İSİMLİ İSKELE İSTİFA İSTİLA İŞARET İŞLEME İTİBAR İTİRAF İTİRAZ İYİLİK",
+    "İZİNLİ JAMBON JÖLELİ KABACA KABİLE KADEME KADİFE KAFEİN KAFTAN KAİNAT KAKTÜS KALICI KALİTE KALKAN",
+    "KALKIŞ KALMAK KALORİ KAMERA KAMYON KANEPE KANUNİ KANYON KAPALI KAPICI KAPLAN KAPSÜL KAPTAN KARATE",
+    "KARBON KARDEŞ KARPUZ KARŞIT KARTAL KARTEL KASABA KASTEN KAŞMİR KATMAN KATRAN KAUÇUK KAVRAM KAVŞAK",
+    "KAYGAN KAYISI KAYKAY KAYMAK KAYNAK KAZANÇ KAZMAK KEKLİK KELİME KERVAN KESİCİ KESKİN KESMEK KETÇAP",
+    "KILÇIK KIRBAÇ KIRICI KIRSAL KISACA KISMEN KISMET KITLIK KIZGIN KIZMAK KİLİSE KİLOLU KİMLİK KİNDAR",
+    "KİRACI KLASİK KLAVYE KLİNİK KOÇLUK KOKULU KOLLUK KOLTUK KOMEDİ KOMİTE KOMPLE KOMUTA KONFOR KONGRE",
+    "KONSER KONSEY KONTAK KONTES KONTÖR KONVOY KORKAK KORSAN KORUMA KOSTÜM KOŞMAK KOVBOY KOVMAK KOYMAK",
+    "KÖKTEN KÖRFEZ KÖŞELİ KRAVAT KRİKET KRİTİK KRONİK KUAFÖR KULÜBE KUMRAL KUMSAL KUNDUZ KURBAN KURNAZ",
+    "KURŞUN KURUCU KURULU KUTSAL KUVVET KUYRUK KUZGUN KÜLTÜR KÜRTAJ KÜSTAH LAHANA LASTİK LAVABO LEOPAR",
+    "LEVREK LEZZET LİSANS LİSELİ LİTYUM LOSYON LÜTFEN MACERA MADENİ MAĞARA MAĞLUP MAĞRUR MAHKUM MAHŞER",
+    "MAKALE MAKBUZ MAKİNE MAKYAJ MALİYE MANGAL MANTAR MANTIK MANUEL MARİNA MARİNE MARKET MASKOT MASRAF",
+    "MATKAP MAYMUN MEBLAĞ MECLİS MEÇHUL MEDENİ MEDYUM MELODİ MELTEM MENDİL MENSUP MERCEK MERHEM MERKEZ",
+    "MERMER MESAFE MEŞALE MEŞGUL MEVSİM MEYDAN MİĞFER MİKROP MİKTAR MİLLET MİLYAR MİLYON MİMARİ MİNDER",
+    "MODERN MONTAJ MUAMMA MUCİZE MUHTAR MUSLUK MUTFAK MUTSUZ MÜDDET MÜMKÜN MÜSAİT NADİDE NAFİLE NAKAVT",
+    "NANELİ NANKÖR NAYLON NEBULA NEFRET NEREDE NERESİ NEŞELİ NEŞTER NETİCE NİTRAT NÖTRON NUMARA ODAKLI",
+    "ODUNCU OKULLU OLUMLU OLUŞUM OMURGA ONARIM ONAYLI ONBAŞI ONUNCU ORKİDE OTOBAN OTOBÜS OTOYOL OTURAK",
+    "OTURUM OYUNCU ÖDENEK ÖLÇÜLÜ ÖNCEKİ ÖNEMLİ ÖNSEZİ ÖPÜCÜK ÖRTÜLÜ ÖYLECE ÖZENLİ PAHALI PANCAR PANJUR",
+    "PAPYON PARALI PARDON PARFÜM PARKUR PARLAK PARMAK PAROLA PASPAS PASTEL PATENT PATİKA PATLAK PATRON",
+    "PAYDOS PEKALA PELTEK PETROL PEYNİR PİJAMA PİNPON PİRİNÇ PİSLİK PİŞMAN PİYADE PİYANO PİYASA PLANLI",
+    "PLATİN PLAZMA PONPON PORSUK PORTAL PORTRE POSTER PRATİK PROFİL PROTEZ PROTON PUDİNG PUSULA RAĞBET",
+    "RAĞMEN RAHMET REÇETE REFORM REHBER REHİNE REKLAM RENKLİ REPLİK RESMEN RESSAM RIHTIM RİSKLİ RİTÜEL",
+    "RÖVANŞ RUHANİ RUHSAL RUHSAT RÜŞVET RÜZGAR SABOTE SAÇMAK SADAKA SADECE SAFARİ SAFLIK SAĞDIÇ SAĞLAM",
+    "SAĞLIK SAHİCİ SALATA SALMAK SAMİMİ SANAYİ SANDAL SANDIK SANİYE SANSÜR SARHOŞ SARKIK SARMAL SATICI",
+    "SAYMAK SEÇİCİ SEÇKİN SEÇMEN SEKSEN SEKTÖR SEMBOL SENSÖR SERVET SERVİS SESSİZ SEVİYE SEVMEK SEYREK",
+    "SEYYAR SİGARA SİLMEK SİNCAP SİNEMA SİNYAL SİSTEM SİYASİ SLOGAN SMOKİN SODYUM SOHBET SOLGUN SOLMAK",
+    "SONDAJ SONSUZ SORMAK SOSYAL SOYADI SOYMAK SÖKMEK SÖZCÜK SÖZLÜK SPİRAL SPORCU STABİL STATİK STERİL",
+    "STÜDYO SULTAN SUNUCU SÜLFÜR SÜMBÜL SÜNGER SÜRGÜN SÜRÜCÜ SÜTLAÇ SÜTYEN ŞAHANE ŞAHSEN ŞAKACI ŞALGAM",
+    "ŞANSLI ŞAPŞAL ŞARJÖR ŞAŞKIN ŞEBEKE ŞEFFAF ŞEFKAT ŞEHVET ŞELALE ŞENLİK ŞERBET ŞEYTAN ŞİMŞEK ŞİPŞAK",
+    "ŞİRKET ŞİŞKİN ŞÖHRET ŞÜKRAN TABELA TABİAT TABLET TAHLİL TAHMİN TAHRİK TAHRİP TAHSİL TAHSİS TAKILI",
+    "TAKLİT TAKMAK TAKSİM TAKTİK TAKVİM TAMPON TANDIR TANIMA TANKER TARAMA TARİFE TASLAK TASVİR TATMİN",
+    "TATSIZ TAVŞAN TAYFUN TEBLİĞ TEBRİK TECRİT TEDAVİ TEDBİR TEFECİ TEĞMEN TEHDİT TEKİLA TEKLİF TEKNİK",
+    "TEKRAR TELAFİ TELKİN TELSİZ TEMBEL TEMMUZ TEMSİL TEORİK TERCİH TERLİK TESLİM TEŞVİK TEVAZU TIRMIK",
+    "TIRNAK TİCARİ TİMSAH TİŞÖRT TİTREK TOMBUL TOPLAM TOPRAK TOPTAN TORPİL TRAFİK TRAJİK TURİST TURİZM",
+    "TUTKUN TÜCCAR TÜRKÇE TÜTMEK UÇURUM ULAŞIM ULUSAL UMUTLU USTURA UYANIK UYANMA UYKUCU UYUŞUK UZAYLI",
+    "ÜÇÜNCÜ ÜRETİM ÜYELİK ÜZÜMLÜ ÜZÜNTÜ VADELİ VAHŞET VALİDE VAMPİR VANTUZ VARLIK VASITA VAZİFE VERMEK",
+    "VESİLE VİCDAN VİRGÜL VİTRİN VİZYON VOLKAN VOLTAJ VURMAK YAĞMUR YAĞSIZ YAKICI YAKMAK YALNIZ YANGIN",
+    "YANMAK YAPICI YAPMAK YAPRAK YARASA YARGIÇ YARMAK YASAMA YASTIK YATILI YATMAK YAYGIN YAYMAK YAZICI",
+    "YAZLIK YAZMAK YEGANE YELKEN YENMEK YETKİN YETMEK YETMİŞ YIKICI YIKMAK YILDIZ YOĞURT YOKLUK YOKSUL",
+    "YOLDAŞ YOLMAK YORGAN YÖNTEM YUMRUK YUTMAK YÜKLEM YÜKSEK YÜZMEK YÜZYIL ZAHMET ZAMANE ZAMBAK ZENGİN",
+    "ZEVKLİ ZEYTİN ZIPKIN ZIRHLI ZİNCİR ZORAKİ ZÜMRÜT ZÜRAFA"
+  ]
+}
+  </script>
+  <script id="word-pool" type="application/json">
+{
+  "4": [
+    "ABAT ABES ABİS ABLA ABLİ ABRA ABUS ACAR ACEM ACEP ACİL ACİZ ACUL ACUN ACUR ACYO AÇAN AÇAR AÇIK AÇIM AÇIŞ",
+    "AÇIT AÇKI AÇMA ADAK ADAM ADAP ADAŞ ADAY ADCI ADEM ADET ADIL ADIM ADİL ADLI ADLİ AFAK AFAL AFAT AFET AFİF",
+    "AFİS AFİŞ AGAH AGEL AGOP AGUŞ AĞAÇ AĞCI AĞDA AĞIL AĞIM AĞIN AĞIR AĞIŞ AĞIT AĞIZ AĞLI AĞMA AĞRI AĞSI AHAR",
+    "AHDİ AHIR AHİR AHİT AHİZ AHŞA AİLE AJAN AJUR AKAÇ AKAK AKAR AKÇA AKÇE AKIL AKIM AKIN AKIŞ AKİK AKİL AKİM",
+    "AKİS AKİT AKLI AKLİ AKMA AKNE AKOR AKSE AKSİ AKSU AKUR AKUT AKVA ALAN ALAY ALAZ ALÇI ALEM ALET ALEV ALFA",
+    "ALGI ALIÇ ALIK ALIM ALIN ALIŞ ALİL ALİM ALLI ALMA ALPU ALTI ALTO AMAÇ AMAL AMAN AMCA AMEL AMER AMFİ AMİL",
+    "AMİN AMİP AMİR AMİT AMMA AMME AMOR AMUT ANAÇ ANAL ANAM ANCA ANIK ANIT ANIZ ANİF ANKA ANMA ANNE ANOT ANUT",
+    "ANÜS AORT APAK APAŞ APAZ APEL APIŞ APRE APSE ARAÇ ARAF ARAK ARAL ARAP ARAZ ARDA ARGO ARIK ARIŞ ARIZ ARİF",
+    "ARKA ARLI ARMA ARPA ARSA ARŞE ARTI ARUZ ARYA ARZU ASAL ASAP ASAR ASES ASIK ASIL ASIM ASIR ASİL ASİT ASKI",
+    "ASKİ ASLA ASLİ ASMA ASRİ ASYA AŞAR AŞÇI AŞIK AŞIM AŞIT AŞİR AŞMA AŞOZ ATAK ATAR ATAŞ ATÇI ATEH ATEL ATEŞ",
+    "ATIF ATIK ATIL ATIM ATIŞ ATİK ATKI ATLI ATMA ATOL ATOM AVAL AVAM AVAR AVAZ AVCI AVLU AVRO AVUÇ AYAK AYAL",
+    "AYAN AYAR AYAŞ AYAZ AYÇA AYET AYIK AYIN AYIP AYIT AYİN AYLA AYLI AYMA AYNA AYNI AYNİ AYOL AYRI AYVA AZAL",
+    "AZAP AZAR AZAT AZCA AZIK AZİL AZİM AZİT AZİZ AZMA AZOL AZOT BABA BABİ BACA BACI BADE BADİ BAĞA BAĞI BAHT",
+    "BAKI BAKİ BAKÜ BALA BALE BALO BANA BANİ BANK BANT BARI BARİ BARK BARO BASI BASK BAŞA BATI BATİ BAYİ BAZA",
+    "BAZI BEBE BEİS BEKA BELA BELİ BENT BERE BERİ BERK BESİ BETA BETİ BEZE BEZM BİAT BİBİ BİDE BİGA BİLE BİLİ",
+    "BİNA BİNİ BİRA BİRİ BİŞİ BİYE BİZE BİZİ BLOK BLÖF BLUM BLUZ BOCA BOCİ BOĞA BOKS BOLU BONE BONO BORA BORÇ",
+    "BORŞ BORU BOYA BOZA BÖCE BÖCÜ BÖKE BÖLE BÖLÜ BÖRK BREŞ BRİÇ BRİK BRİZ BROM BROŞ BRÜT BUAT BUCA BUĞU BUJİ",
+    "BUKE BULA BUNA BURA BURÇ BURS BURU BUSE BUUT BÜFE BÜRO BÜST BÜVE BÜYÜ CABA CADI CAİZ CAKA CALİ CAMİ CANA",
+    "CANİ CARİ CART CEBE CEDİ CEFA CEHT CELİ CELP CEMİ CENK CERH CEZA CEZP CIDA CILK CIRT CIVA CİCİ CİDE CİFE",
+    "CİLA CİLT CİMA CİNS CİPS CİRO CİVA CÖNK CUMA CURA CÜCE CÜDA CÜZİ ÇABA ÇAÇA ÇAĞA ÇAKI ÇALI ÇAPA ÇARE ÇARK",
+    "ÇATI ÇEÇE ÇEKİ ÇENE ÇENK ÇERİ ÇETE ÇIĞA ÇIKI ÇIMA ÇIRA ÇITA ÇIZG ÇİFT ÇİLE ÇİNE ÇİNİ ÇİPO ÇİSE ÇİTA ÇİTİ",
+    "ÇİVİ ÇİZİ ÇOĞU ÇUCU ÇUHA ÇUKA DADI DAĞİ DAHA DAHİ DAİM DAİR DAMA DANA DANE DANG DANS DARA DARI DARP DART",
+    "DARU DATA DAVA DAYE DAYI DEBİ DEDE DEFA DEFİ DEFO DEHA DELİ DELK DEME DEMO DENİ DENK DEPO DERÇ DERE DERİ",
+    "DERK DERS DERT DERZ DEVA DEVE DEYİ DİBA DİDE DİLE DİMİ DİNÇ DİNE DİNİ DİNK DİRİ DİSK DİŞİ DİVA DİYA DİYE",
+    "DİZE DİZİ DOĞA DOĞU DOKU DOLU DONE DORU DOST DÖRT DRAM DREÇ DREN DROG DUBA DUDU DUKA DUMA DURU DUYU DÜET",
+    "DÜĞÜ DÜRÜ DÜSE DÜVE DÜZE EBAT EBET EBRU ECEL ECİR ECZA EDAT EDEP EDER EDİK EDİM EDİP EDNA EFES EFOR EĞER",
+    "EĞİÇ EĞİK EĞİL EĞİM EĞİN EĞİR EĞİŞ EĞME EĞRİ EĞSİ EHEM EHİL EHLİ EKİM EKİN EKİP EKLİ EKME EKOL EKOZ EKRU",
+    "EKSİ EKŞİ EKTİ ELAN ELCİ ELÇİ ELDE ELEK ELEM ELİF ELİK ELİM ELİT ELLİ ELMA ELTİ EMAN EMAY EMEÇ EMEK EMEL",
+    "EMEN EMET EMİK EMİN EMİR EMİŞ EMME EMMİ ENAM ENEK ENEZ ENİK ENİR ENLİ ENSE ENVA EPER EPEY EPİK ERAT ERCE",
+    "EREK EREN ERGİ ERİK ERİL ERİM ERİN ERİŞ ERKE ERME EROS ERTE ERUH ESAS ESEF ESEN ESER ESİK ESİM ESİN ESİR",
+    "ESKİ ESMA ESME ESNA ESRE EŞEK EŞEY EŞİK EŞİT EŞLİ EŞME EŞYA ETAP ETÇİ ETEK ETEN ETER ETİK ETİL ETKİ ETLİ",
+    "ETME ETOL ETÜT ETÜV EVCE EVCİ EVET EVİÇ EVİN EVLA EVLİ EVRE EYER EYÜP EZAN EZEL EZGİ EZİK EZME FAAL FABL",
+    "FAÇA FAİK FAİL FAİZ FAKR FAKS FANİ FARE FARK FARS FARZ FAUL FAVA FECİ FEDA FEKE FELÇ FENA FENT FERÇ FERİ",
+    "FERT FERZ FEVÇ FEVK FEVT FEZA FIÇI FIRT FİDE FİİL FİLE FİLM FİLO FİNK FİNO FİRE FİŞE FLAM FLAŞ FLİT FLOK",
+    "FLOR FLOŞ FLÜT FOBİ FOÇA FOLK FONT FORA FORM FORS FOŞA FOTA FOTO FOYA FÖTR FRAK FREN FRER FRİZ FUAR FULE",
+    "FUTA FÜME FÜRS FÜRU FÜZE GABİ GACO GAGA GAHİ GAİP GALA GALE GALİ GAMA GANA GANG GANİ GARD GARK GARP GASP",
+    "GATO GAYE GAYR GAYZ GAZA GAZİ GEBE GECE GEÇE GEDA GELE GELİ GEMİ GENÇ GENE GERİ GETR GEZİ GIDA GIDI GIGI",
+    "GINA GIRT GİBİ GİDİ GİNE GİŞE GOLF GONK GÖCE GÖÇÜ GÖLE GÖMÜ GÖNÇ GÖRE GÖRK GÖRÜ GÖZE GRAM GREK GREN GRES",
+    "GREV GRİL GRİP GRUP GUAJ GURK GURU GUŞA GÜCE GÜCÜ GÜDÜ GÜME GÜNÜ GÜRE GÜRZ GÜVE GÜYA HACI HADİ HAFİ HAİL",
+    "HAİN HAİZ HAJE HAKİ HALA HALE HALI HALİ HALK HALT HAMİ HAMT HANE HANİ HARA HARÇ HARE HARF HARP HARS HART",
+    "HASA HAŞA HATA HAVA HAVİ HAYA HAZA HEBA HECE HELA HELE HERK HINÇ HINK HIRS HIRT HİBE HİLE HİNT HİŞT HİZA",
+    "HOBİ HOCA HONA HOPA HORA HOŞT HÖST HUDA HUNİ HURÇ HURİ HUŞU HÜDA HÜMA IĞIL IHMA ILIK ILIM IRAK IRIP IRKİ",
+    "IRSİ ISIL ISIN ISKA IŞIK IŞIL IŞIN IŞKI ITIR ITRİ İADE İANE İARE İAŞE İBDA İBİK İBİS İBİŞ İBNE İBRA İBRE",
+    "İCAP İCAR İCAT İCAZ İCMA İCRA İÇİM İÇİN İÇİŞ İÇİT İÇKİ İÇLİ İÇME İÇRE İDAM İDEA İDİL İDOL İFNA İFŞA İFTA",
+    "İĞCİ İĞDE İĞNE İHAM İHYA İKAZ İKEN İKİZ İKNA İKON İLAÇ İLAH İLAM İLAN İLCA İLÇE İLGA İLGİ İLİK İLİM İLKE",
+    "İLLA İLLE İLLİ İLME İLMİ İMAJ İMAL İMAM İMAN İMAR İMDİ İMGE İMHA İMİK İMLA İMZA İNAK İNAL İNAM İNAN İNAT",
+    "İNCE İNCİ İNDİ İNEÇ İNEK İNHA İNİK İNİŞ İNME İNŞA İNTİ İPÇİ İPEK İPKA İPSİ İRAK İRAP İRAT İRCA İRİN İRİS",
+    "İRSİ İSAL İSİM İSLİ İSOT İŞAR İŞBA İŞBU İŞÇİ İŞLİ İŞTE İŞVE İTAP İTÇE İTFA İTİŞ İTKİ İTME İVAZ İVGİ İVME",
+    "İYON İYOT İZAÇ İZAH İZAM İZAN İZAZ İZBE İZCİ İZİN JALE JANR JANT JEST JİLE JİPS JÖLE JUDO JURO JÜRİ KABA",
+    "KABE KAÇA KAÇI KADI KAFA KAFE KAFİ KAİL KAİM KAİN KAJU KAKA KALA KALE KALP KAMA KAME KAMP KAMU KANA KANI",
+    "KANİ KANO KANT KAOS KAPI KARA KARE KARI KARİ KARO KARS KART KASA KASE KASK KAST KAŞE KATI KATİ KAVİ KAYA",
+    "KAYI KAZA KAZI KEBE KEÇE KEÇİ KEDİ KEFE KEKA KEKE KELE KEME KENE KENT KERE KERH KESE KESİ KESP KETE KEZA",
+    "KIĞI KINA KIRÇ KIRK KISA KITA KIYA KIYI KİĞI KİLE KİLO KİLS KİME KİMİ KİPE KİRA KİST KİŞİ KİVİ KLAN KLAS",
+    "KLİK KLİP KLON KLOR KLOŞ KLÜZ KOCA KOÇU KOFA KOKA KOKU KOLA KOLİ KOMA KOMİ KONÇ KONİ KONT KONU KORA KORE",
+    "KORO KORT KORU KOSA KOŞA KOŞU KOTA KOVA KOYU KOZA KÖLE KÖRE KÖSE KÖŞE KÖŞK KÖTÜ KRAK KRAL KREM KREP KREŞ",
+    "KRİZ KROM KRON KROS KUFİ KUĞU KUHİ KUKA KULA KULE KULP KUMA KUPA KURA KURS KURT KURU KUTU KUYU KUZU KÜFE",
+    "KÜLT KÜME KÜPE KÜRE KÜRK LAİK LALE LAMA LAME LAPA LAVA LEKE LENF LENS LİFT LİME LİNÇ LİNK LİRA LİSE LOBİ",
+    "LOCA LOGO LOTO LÜKS LÜLE MAAŞ MAÇA MAÇO MAİL MAKİ MALA MALİ MALT MAMA MANA MANİ MARJ MARK MARS MARŞ MART",
+    "MASA MAŞA MAVİ MAYA MAYO MAZİ MEAL MEGA MENÜ MERA MERT MEST MEŞE MEŞK META METE MEZE MİAL MİDE MİLİ MİLK",
+    "MİNE MİNİ MİRA MODA MOLA MONT MORA MORS MUAF MÜLK MÜZE NAİF NAİL NAME NANE NARA NATO NEBİ NEMA NENE NEON",
+    "NEŞE NİCE NİDA NİNE NİSA NİŞE NİYE NOEL NORM NOTA NÖTR OBEZ OBJE OBUR OCAK ODAK ODUN OĞUL OĞUZ OKÇU OKKA",
+    "OKUL OKUR OLAY OLGU OLTA OLUK OLUR OMUZ ONAY ONCA ONUR OPAK ORAK ORAN ORDU ORTA OTAĞ OTEL OTUZ OVAL OYMA",
+    "OYSA OYUK OYUN ÖBEK ÖBÜR ÖDEV ÖDÜL ÖDÜN ÖFKE ÖĞLE ÖĞÜN ÖĞÜT ÖKÜZ ÖLÇÜ ÖLÜM ÖMÜR ÖNCE ÖNCÜ ÖNEM ÖRGÜ ÖRTÜ",
+    "ÖYKÜ ÖYLE ÖZGE ÖZGÜ ÖZNE ÖZÜR PAÇA PAHA PALA PANE PANO PAPA PARA PARE PARK PARS PASO PAŞA PATİ PAYE PEÇE",
+    "PEKİ PENA PENS PERİ PERT PİDE PİKE PİPO PİRİ PİST PLAJ PLAK PLAN POSA POST POŞE POTA PRES PRİM PUAN PUMA",
+    "PUNT PUPA PUSU PÜRE RAKI RAKS RANT RAST RAZI REİS REJİ REKA RENK REST RIZA RİCA RİNG RİSK RİYA RİZE ROKA",
+    "ROMA ROTA RUHİ RULO RUMİ RÜCU RÜKU RÜYA SAAT SADE SAFA SAHA SAHİ SAKA SAKI SAKİ SALI SANA SAPA SARI SARP",
+    "SAYA SAYI SEDA SEFA SELA SELE SEMA SEMT SENA SENE SERA SERİ SERT SEVK SEZİ SIKI SILA SIPA SIRA SIRT SIVI",
+    "SIZI SİMA SİMİ SİNE SİRK SİTE SKOR SMAÇ SOBA SODA SOLA SOLO SORU SOTE SOYA SÖKE SÖRF SPOR STAF STAT STİL",
+    "STOK SUCU SUFİ SULH SULU SUNA SUNİ SUNU SÜET SÜRE SÜRÜ ŞAİR ŞAKA ŞANS ŞARJ ŞARK ŞART ŞASİ ŞATO ŞEMA ŞEVK",
+    "ŞEYH ŞIRA ŞİFA ŞİİR ŞİKE ŞİLT ŞİŞE ŞORT ŞUBE ŞURA ŞUUR TABİ TABU TAHT TAKI TANE TANK TAPU TART TARZ TASA",
+    "TAVA TAYT TAZE TAZI TEFE TEKE TEMA TEPE TERE TERK TERS TEST TEYP TINI TIPA TİPİ TİRE TOKA TOPU TORK TÖRE",
+    "TREN TRİP TUFA TUNA TUNÇ TURA TURP TÜRK TÜYO UCUZ UÇAK UÇUK UÇUŞ UFAK UĞUR UHDE UKDE ULAK ULUS ULVİ UMMA",
+    "UMRE UMUT UNLU URLA USLU USUL UŞAK UTKU UYAK UYDU UYGU UYKU UYUM UYUZ UZAK UZAM UZAY UZUN UZUV ÜCRA ÜÇER",
+    "ÜÇÜZ ÜLKE ÜMİT ÜMÜK ÜNLÜ ÜRÜN ÜSTÜ ÜVEY ÜZGÜ ÜZÜM VAAT VAAZ VADE VADİ VAİZ VAKA VALE VALİ VALS VANA VEBA",
+    "VEDA VEFA VELİ VERİ VETO VEYA VİDA VİNÇ VİRA VİZE VOLE VOLT VURG YAHU YAKA YAKI YALI YAMA YANİ YAPI YARA",
+    "YARD YARI YASA YAYA YAZI YEDİ YELE YEME YENİ YERİ YETİ YİNE YOLU YÖRE YURT YUVA YÜCE YÜKÜ YÜZE ZAAF ZADE",
+    "ZAİM ZAPT ZARF ZATİ ZAYİ ZAZA ZEKA ZEKİ ZEVK ZIRH ZİFT ZİNA ZİRA ZİYA ZOKA ZONA ZULA"
+  ],
+  "5": [
+    "ABACI ABADİ ABALI ABANA ABANİ ABARA ABAŞO ABAZA ABBAS ABDAL ABECE ABECİ ABHAZ ABİDE ABİYE ABLAK ABONE ABOSA",
+    "ABRAŞ ABUJA ABULİ ACABA ACARA ACELE ACEMİ ACEZE ACICA ACILI ACIMA ACİBE ACUBE ACUZE AÇGÖZ AÇLIK AÇMAK AÇMAZ",
+    "ADALE ADALI ADALİ ADAMA ADAMI ADANA ADEDİ ADESE ADETA ADINA ADRES ADSAL ADSIZ AFAKİ AFAZİ AFGAN AFİFE AFİLİ",
+    "AFİŞE AFONİ AFSUN AFŞAR AFŞİN AFTOS AFYON AGAMİ AGORA AGRAF AĞCIK AĞILI AĞLAK AĞMAK AĞNAM AĞRAZ AĞYAR AHALİ",
+    "AHBAP AHCAR AHENK AHFAT AHFEŞ AHİZE AHKAM AHLAF AHLAK AHLAT AHMAK AHRAZ AHRET AHŞAP AHUNT AHVAL AİDAT AJANS",
+    "AJİTE AKABE AKAİT AKAJU AKALA AKBAŞ AKÇIL AKDUT AKEMİ AKICI AKİDE AKİLE AKKOR AKKÖY AKKUŞ AKLAN AKLEN AKLIK",
+    "AKMAK AKMAN AKMAZ AKONT AKORT AKPAS AKRAN AKREP AKSAK AKSAM AKSAN AKSON AKŞAM AKŞIN AKTAR AKTAŞ AKTİF AKTÖR",
+    "AKVAM ALACA ALAİM ALAKA ALARM ALAZA ALBAY ALBÜM ALÇAK ALENİ ALEVİ ALEYH ALGIÇ ALGIN ALICI ALİZE ALKAN ALKIM",
+    "ALKIŞ ALKİL ALKOL ALLAH ALLEM ALLIK ALMAÇ ALMAK ALMAN ALMAŞ ALMUS ALNAÇ ALSAT ALTAR ALTES ALTIK ALTIN ALTIZ",
+    "ALTLI ALYAN ALYON AMADE AMALI AMBAR AMBER AMELE AMELİ AMİGO AMMAN AMORF AMPER AMPİR AMPUL AMUDİ ANACA ANALI",
+    "ANANE ANCAK ANDAÇ ANDIÇ ANDIK ANDIZ ANELE ANEMİ ANGIÇ ANGIN ANGUT ANİDE ANİME ANJİN ANKET ANLAK ANLAM ANLIK",
+    "ANMAK ANONS ANSIZ ANTEN ANTET ANTİK ANTLI ANTRE ANÜRİ ANYON ANZAK APACI APİKO APLİK APORT APOŞİ APOTR APRİL",
+    "APRON APSİS APTAL ARABA ARABİ ARACI ARADA ARAKA ARALI ARAMA ARAMİ ARAZİ ARDAK ARDIÇ ARDIL AREFE ARENA ARGAÇ",
+    "ARGIN ARGIT ARGON ARICI ARIZA ARIZİ ARİFE ARİYA ARİZA ARKAÇ ARKIT ARKOZ ARMUT ARMUZ AROMA ARPÇI ARPEJ ARSIZ",
+    "ARSİN ARŞIN ARŞİV ARTÇI ARTER ARTIK ARTIM ARTIN ARTIŞ ARTMA ASABİ ASENA ASHAP ASILI ASİDE ASİST ASKAT ASKER",
+    "ASKLI ASLAN ASLEN ASLIK ASMAK ASPUR ASTAR ASTAT ASTIM ASTİK ASUDE ASYÖN AŞAĞI AŞAMA AŞARİ AŞEVİ AŞICI AŞILI",
+    "AŞIRI AŞİNA AŞKIN AŞLIK AŞMAK AŞURE ATAMA ATARİ ATAŞE ATFEN ATICI ATILI ATİNA ATLAS ATLET ATMAK ATMIK AVANE",
+    "AVANS AVARA AVARE AVAZE AVDET AVİZE AVLAK AVRAT AVRET AVŞAR AVUNÇ AVURT AYDIN AYEVİ AYGIN AYGIR AYGIT AYICI",
+    "AYIRT AYLAK AYLIK AYMAK AYMAZ AYNAZ AYNEN AYRAÇ AYRAN AYRIÇ AYRIK AYRIM AYRIT AYSAR AYSIZ AYVAN AYVAZ AYYAR",
+    "AYYAŞ AYYUK AZADE AZAMİ AZERİ AZGIN AZILI AZİZE AZLIK AZMAK AZMAN AZNİF AZOİK AZVAY BABAÇ BABAİ BABET BABUN",
+    "BACAK BAÇÇI BAÇLI BADAL BADAS BADAT BADEM BADIÇ BADİK BADYA BAFRA BAGAJ BAGET BAĞAN BAĞCI BAĞDA BAĞIL BAĞIM",
+    "BAĞIN BAĞIR BAĞIŞ BAĞIT BAĞLI BAHAİ BAHAR BAHÇE BAHİR BAHİS BAHRİ BAKAÇ BAKAM BAKAN BAKIM BAKIR BAKIŞ BAKİR",
+    "BAKLA BAKMA BAKŞI BALAR BALAT BALCI BALDO BALEN BALET BALIK BALİĞ BALKI BALLI BALON BALOZ BALTA BALYA BAMBU",
+    "BAMYA BANAK BANAL BANAZ BANDO BANJO BANKA BANKO BANMA BANYO BARAJ BARAK BARAN BARAS BARBA BARCI BARÇA BARDA",
+    "BARDO BAREM BARET BARIŞ BARİT BARİZ BARKA BARLI BAROK BARON BARUT BASAK BASAR BASEN BASIK BASIM BASIN BASIŞ",
+    "BASİL BASİT BASKI BASMA BASSO BASTI BASUR BASYA BAŞAK BAŞAT BAŞÇI BAŞKA BAŞLI BAŞTA BATAK BATAR BATIK BATIL",
+    "BATIN BATIŞ BATİK BATKI BATMA BATON BATUR BAVCI BAVLI BAVUL BAYAN BAYAT BAYIR BAYMA BAYRI BAZAL BAZEN BAZİK",
+    "BAZİT BAZLI BEBEK BECET BECİT BEDEL BEDEN BEDİİ BEDİK BEDİR BEDÜK BEGÜM BEHER BEHEY BEHRE BEKAR BEKAS BEKÇİ",
+    "BEKRİ BELCE BELDE BELEK BELEN BELEŞ BELGE BELGİ BELİĞ BELİK BELİT BELKİ BELLİ BEMOL BENCE BENCİ BENDE BENEK",
+    "BENGİ BENİM BENİN BENİZ BENLİ BERAT BERİL BERRİ BESİN BESNİ BESTE BEŞER BEŞİK BEŞİZ BEŞLİ BEŞME BEŞON BEŞUŞ",
+    "BETER BETİK BETİM BETON BEYAN BEYAZ BEYİN BEYİT BEYTİ BEYZİ BEZCİ BEZEK BEZEN BEZGİ BEZİK BEZİR BEZİŞ BEZME",
+    "BEZSİ BICIL BIÇAK BIÇIK BIÇKI BIDIK BIKIŞ BIKMA BIYIK BIZIR BİBER BİBLO BİCİK BİÇEM BİÇİM BİÇİŞ BİÇKİ BİÇME",
+    "BİDAR BİDAT BİDON BİHUŞ BİJON BİKES BİKİR BİLAR BİLEK BİLET BİLGE BİLGİ BİLİM BİLİR BİLİŞ BİLME BİLYE BİNDİ",
+    "BİNEK BİNER BİNGİ BİNİŞ BİNİT BİNLİ BİNME BİRAZ BİRCİ BİRER BİREY BİRİM BİRLİ BİRUN BİŞEK BİTAP BİTEK BİTEY",
+    "BİTİK BİTİM BİTİR BİTİŞ BİTKİ BİTLİ BİTME BİTTİ BİTÜM BİYEL BİZAR BİZCE BİZON BLOKE BOBİN BOCCE BOCUK BODUÇ",
+    "BODUR BOĞAÇ BOĞAK BOĞAZ BOĞMA BOĞUK BOĞUM BOHÇA BOHEM BOKLU BOLCA BOMBA BOMBE BORAK BORAN BORAT BORDA BORDO",
+    "BORİK BORSA BORUK BOYAR BOYCA BOYLU BOYNA BOYOZ BOYUN BOYUT BOZAN BOZCA BOZMA BOZUK BOZUM BOZUŞ BÖBÜR BÖCEK",
+    "BÖĞÜR BÖLEN BÖLGE BÖLME BÖLÜK BÖLÜM BÖLÜŞ BÖLÜT BÖNCE BÖREK BÖYLE BRANŞ BRAVO BRONŞ BRONZ BRÖVE BUCAK BUÇUK",
+    "BUDAK BUDAL BUDUN BUGÜN BUĞRA BUĞUR BUĞUZ BUHAR BUHUR BUKET BUKLE BULAK BULAŞ BULGU BULMA BULUŞ BULUT BUNAK",
+    "BUNCA BUNLU BUNMA BURAK BURCU BURGU BURMA BURSA BURUK BURUN BUŞON BUTAN BUTİK BUTLU BUTON BUYMA BUYOT BUYUR",
+    "BUZCU BUZLA BUZLU BUZUL BÜCÜR BÜĞET BÜĞLÜ BÜKEN BÜKME BÜKÜÇ BÜKÜK BÜKÜM BÜKÜN BÜKÜŞ BÜLUĞ BÜNYE BÜRGÜ BÜRÜK",
+    "BÜRÜN BÜŞRA BÜTAN BÜTÇE BÜTEN BÜTEY BÜTÜN BÜVET BÜYÜK BÜZGÜ BÜZME BÜZÜK CACIK CADDE CAHİL CAİZE CALİP CAMCI",
+    "CAMIZ CAMİA CAMİT CAMLI CAMSI CANAN CANIM CANİK CANİP CANLI CARLI CARTA CASUS CAYIŞ CAYMA CAZCI CAZİP CAZLI",
+    "CEBEL CEBİN CEBİR CEBRİ CEDEL CEDİT CEDRE CEHİL CEHRE CEHRİ CEKET CELAL CELBE CELEP CELİL CELSE CEMAL CEMAN",
+    "CEMİL CEMRE CEMSE CENAH CENAP CENİN CENUP CEPÇİ CEPHE CEREN CESET CESİM CESUR CEVAP CEVAZ CEVİR CEVİZ CEVVİ",
+    "CEVZA CEZAİ CEZBE CEZİR CEZRİ CEZVE CIBIL CICIK CILGA CILIZ CIVIK CIVIL CIVMA CIZIK CİBİN CİBRE CİCİK CİCİM",
+    "CİCOZ CİDAL CİDAR CİDDİ CİĞER CİHAN CİHAR CİHAT CİHAZ CİHET CİLVE CİMRİ CİNAİ CİNAS CİNCİ CİNLİ CİNSİ CİRİM",
+    "CİRİT CİSİM CİVAN CİVAR CİVİL CİZRE CİZYE CONTA CORUM COŞKU COŞMA COŞUM COŞUŞ COZUR CUDAM CUKKA CUMBA CUNDA",
+    "CUNTA CUŞİŞ CÜBBE CÜCÜK CÜLUS CÜMLE CÜNHA CÜNUN CÜNÜP CÜRET CÜRUF CÜRÜM CÜSSE ÇABUK ÇADIR ÇAĞLA ÇAĞMA ÇAĞRI",
+    "ÇAKAL ÇAKAR ÇAKER ÇAKIL ÇAKIM ÇAKIN ÇAKIR ÇAKIŞ ÇAKMA ÇAKRA ÇALAK ÇALAP ÇALAR ÇALGI ÇALIK ÇALIM ÇALIŞ ÇALKI",
+    "ÇALMA ÇALTI ÇAMAŞ ÇAMAT ÇAMÇA ÇAMUR ÇANAK ÇANCI ÇANDI ÇANLI ÇANTA ÇAPAK ÇAPAR ÇAPLA ÇAPLI ÇAPMA ÇAPUL ÇAPUT",
+    "ÇARHA ÇARIK ÇARKA ÇARPI ÇARŞI ÇASAR ÇAŞIT ÇATAK ÇATAL ÇATIK ÇATIŞ ÇATKI ÇATMA ÇAVLI ÇAVMA ÇAVUN ÇAVUŞ ÇAYAN",
+    "ÇAYCI ÇAYIR ÇAYLI ÇEBİÇ ÇECİK ÇEÇEN ÇEDİK ÇEHRE ÇEKÇE ÇEKEK ÇEKEL ÇEKEM ÇEKER ÇEKİÇ ÇEKİK ÇEKİM ÇEKİŞ ÇEKME",
+    "ÇEKÜL ÇEKYA ÇELEK ÇELEN ÇELGİ ÇELİK ÇELİM ÇELLO ÇELME ÇEMÇE ÇEMEN ÇEMİÇ ÇEMİŞ ÇENEK ÇENET ÇENGİ ÇEPEL ÇEPER",
+    "ÇEPEZ ÇEPİN ÇEPNİ ÇERAĞ ÇERÇİ ÇEREZ ÇERGE ÇEŞİT ÇEŞME ÇEŞNİ ÇETEN ÇETİN ÇEVİK ÇEVRE ÇEVRİ ÇEYİZ ÇIBAN ÇIDAM",
+    "ÇIFIT ÇIĞIR ÇIKAK ÇIKAN ÇIKAR ÇIKIK ÇIKIM ÇIKIN ÇIKIŞ ÇIKIT ÇIKMA ÇIKRA ÇIKTI ÇINAR ÇINGI ÇIPIR ÇIRAĞ ÇIRAK",
+    "ÇIRPI ÇITAK ÇITIR ÇIVMA ÇIYAN ÇİÇEK ÇİFTE ÇİFTİ ÇİGAN ÇİĞDE ÇİĞİL ÇİĞİN ÇİĞİT ÇİĞLİ ÇİLEK ÇİLLİ ÇİMEK ÇİMEN",
+    "ÇİMME ÇİNCE ÇİNKO ÇİNLİ ÇİPİL ÇİPLİ ÇİRİŞ ÇİROZ ÇİSEN ÇİŞİK ÇİTEN ÇİTİL ÇİTME ÇİVİT ÇİZER ÇİZGE ÇİZGİ ÇİZİK",
+    "ÇİZİM ÇİZİŞ ÇİZME ÇOBAN ÇOCUK ÇOĞUL ÇOĞUN ÇOKAL ÇOKÇA ÇOKÇU ÇOKLU ÇOLAK ÇOLPA ÇOMAK ÇOMAR ÇOPRA ÇOPUR ÇORAK",
+    "ÇORAP ÇORBA ÇORLU ÇORUM ÇOTRA ÇOTUK ÇÖĞME ÇÖĞÜR ÇÖKEK ÇÖKEL ÇÖKME ÇÖKÜK ÇÖKÜM ÇÖKÜŞ ÇÖMÇE ÇÖMEZ ÇÖMME ÇÖPÇÜ",
+    "ÇÖPLÜ ÇÖREK ÇÖRKÜ ÇÖRTÜ ÇÖVEN ÇÖZGÜ ÇÖZME ÇÖZÜK ÇÖZÜM ÇÖZÜŞ ÇUBUK ÇUKUR ÇULCU ÇULHA ÇUMRA ÇUPRA ÇUŞKA ÇUVAL",
+    "ÇUVAŞ ÇÜKÜR ÇÜNKÜ ÇÜRÜK DADAŞ DADAY DAĞAR DAĞCI DAĞLI DAHİL DAİMA DAİMİ DAİRE DAKAR DAKİK DAKKA DALAK DALAN",
+    "DALAŞ DALGA DALGI DALIŞ DALIZ DALLI DALMA DALSI DALYA DAMAK DAMAL DAMAR DAMAT DAMGA DAMLA DAMLI DANCA DANIŞ",
+    "DARAÇ DARAL DARAŞ DARBE DARCA DASİT DATÇA DATİF DAVAR DAVET DAVUL DAVYA DAYAK DAYAN DEBBE DEBİL DEFİN DEFNE",
+    "DEGAJ DEĞEÇ DEĞER DEĞİL DEĞİM DEĞİN DEĞİŞ DEĞME DEİST DEİZM DEKAN DEKAR DEKOR DELGİ DELİK DELİL DELME DELTA",
+    "DEMCİ DEMEÇ DEMEK DEMET DEMİN DEMİR DEMLİ DEMRE DENEK DENET DENEY DENGE DENİM DENİZ DENLİ DENME DENYO DEPAR",
+    "DERBİ DERGİ DERİK DERİN DERME DERUN DERYA DESEN DESTE DEŞİK DEŞME DETAY DEVAM DEVCE DEVİM DEVİR DEVRE DEVRİ",
+    "DEYİM DEYİŞ DIĞAN DILAK DIŞIK DIŞKI DİBEK DİCLE DİDAR DİDİM DİDON DİGOR DİĞER DİKÇE DİKEÇ DİKEL DİKEN DİKEY",
+    "DİKİM DİKİŞ DİKİT DİKİZ DİKME DİKSE DİKTA DİKTE DİLCE DİLCİ DİLEK DİLİM DİLİŞ DİLLİ DİLME DİLSİ DİMAĞ DİNAR",
+    "DİNCE DİNCİ DİNEK DİNEN DİNGİ DİNGO DİNİŞ DİNLİ DİNME DİPLİ DİREK DİREN DİREY DİRİĞ DİRİL DİRİM DİSKO DİŞÇİ",
+    "DİŞİL DİŞLİ DİTME DİVAL DİVAN DİVİK DİVİT DİYAR DİYET DİYEZ DİYOT DİZEK DİZEL DİZEM DİZEY DİZGE DİZGİ DİZİM",
+    "DİZİN DİZİŞ DİZME DOBRA DOGMA DOĞAÇ DOĞAL DOĞAN DOĞMA DOĞRU DOĞUM DOĞUŞ DOKUZ DOLAK DOLAM DOLAP DOLAR DOLAY",
+    "DOLGU DOLMA DOLUM DOLUŞ DOMUR DOMUZ DONAM DONLU DONMA DONÖR DONRA DONUK DONUT DORSE DORUK DORUM DOSYA DOYGU",
+    "DOYMA DOYUM DOYUŞ DOZAJ DOZER DÖGER DÖKME DÖKÜK DÖKÜM DÖKÜŞ DÖLEK DÖLÜT DÖNEÇ DÖNEK DÖNEL DÖNEM DÖNER DÖNGÜ",
+    "DÖNME DÖNÜK DÖNÜM DÖNÜŞ DÖNÜT DÖPER DÖŞEK DÖŞEM DÖŞLÜ DÖVEÇ DÖVİZ DÖVME DÖVÜŞ DRAJE DRAMA DRAME DRİFT DUACI",
+    "DUALI DUBAR DUBLE DUDAK DUHUL DULDA DULUK DUMAN DUMUR DURAÇ DURAK DURAL DURGU DURMA DURUK DURUM DURUŞ DUŞAK",
+    "DUŞLU DUTÇU DUVAK DUVAR DUYAR DUYGU DUYMA DUYUM DUYUŞ DÜBEL DÜBEŞ DÜÇAR DÜDEN DÜDÜK DÜGAH DÜĞME DÜĞÜM DÜĞÜN",
+    "DÜLEK DÜMEN DÜNİT DÜNKÜ DÜNÜR DÜNYA DÜRME DÜRTÜ DÜRÜM DÜRZİ DÜRZÜ DÜŞÇÜ DÜŞES DÜŞEŞ DÜŞEY DÜŞKÜ DÜŞME DÜŞÜK",
+    "DÜŞÜM DÜŞÜN DÜŞÜŞ DÜŞÜT DÜVEL DÜVEN DÜVER DÜYEK DÜYUN DÜZCE DÜZEÇ DÜZEM DÜZEN DÜZEY DÜZGÜ DÜZME EBCET EBEDİ",
+    "EBELİ EBLEH ECDAT EÇHEL EDALI EDEBİ EDİBE EDİNÇ EDVAR EFDAL EFECE EFEKT EFKAR EFLAK EFRAT EFRİZ EFSUN EFSUS",
+    "EGALE EGLOG EGZOZ EĞLEK EĞMEÇ EĞMEK EĞMÜR EĞREZ EĞRİM EHRAM EHVEN EJDER EKİCİ EKİLİ EKLEM EKLER EKMEK EKOLU",
+    "EKOSE EKRAN EKSEN EKSER EKSİK EKSİN EKSİZ EKÜRİ ELBET ELCİK ELÇEK ELÇİM ELDEN ELEJİ ELEME ELGİN ELHAK ELİFİ",
+    "ELİPS ELLİK ELMAS ELMEK ELVAN ELYAF ELZEM EMARE EMAYE EMCEK EMCİK EMİCİ EMLAK EMLİK EMMEÇ EMMEK EMOJİ EMRAZ",
+    "EMSAL EMTİA EMVAL EMZİK ENAYİ ENCAM ENDAM ENDER ENEME ENEZE ENFES ENGEL ENGİN ENKAZ ENLEM ENÖTE ENSAR ENSİZ",
+    "ENTEL ENZİM EOSEN EPEYİ EPOPE EPSEM ERBAA ERBAP ERBAŞ ERBİN ERCİK ERCİŞ ERDEK ERDEM ERDEN ERGEN ERGİN ERİKA",
+    "ERİME ERİNÇ ERKAN ERKEÇ ERKEK ERKEN ERKİN ERKLİ ERLİK ERMEK ERMİN ERMİŞ EROİN ERSİZ ERVAH ERZAK ERZEL ERZİN",
+    "ESAME ESAMİ ESANS ESASİ ESBAK ESBAP ESEME ESHAM ESİRE ESKİL ESKİZ ESLAF ESLEK ESMEK ESMER ESNAF ESNEK ESPAS",
+    "ESPRİ ESRAR ESRİK ESSAH ESTER ESTET ESVAP EŞARP EŞHAS EŞKAL EŞKİN EŞLEK EŞLEM EŞLİK EŞMEK EŞRAF EŞREF EŞSİZ",
+    "ETÇİK ETÇİL ETENE ETFAL ETKEN ETKİN ETLİK ETMEK ETMEN ETNİK ETRAF ETSEL ETSİZ EVAZE EVCEK EVCİK EVCİL EVDEŞ",
+    "EVGİN EVHAM EVİYE EVKAF EVLAT EVLEK EVLİK EVRAK EVRAT EVREN EVRİK EVRİM EVSAF EVSİN EVSİZ EVVEL EYLEM EYLÜL",
+    "EYTAM EYVAH EYVAN EYYAM EZANİ EZBER EZELİ EZGİÇ EZGİN EZİCİ EZİNÇ EZİNE EZMEK FACİA FAGOT FAHİŞ FAHRİ FAHTE",
+    "FAHUR FAKAT FAKİH FAKİR FAKÜL FALAN FALCI FALEZ FALSO FALYA FANTA FANTİ FANUS FANYA FARAD FARAŞ FARBA FARİĞ",
+    "FARİL FARKI FASET FASIK FASIL FASİH FASİT FASKA FASLI FASON FATİH FATSA FAUNA FAYDA FAZIL FAZLA FECİR FEDAİ",
+    "FEHİM FEHVA FEKÜL FELAH FELEK FEMUR FENCİ FENER FENİK FENNİ FENOL FERAĞ FERAH FERDA FERDİ FERİH FERİK FERLİ",
+    "FERMA FESAT FESİH FETHA FETİH FETİŞ FETÜS FETVA FEVRİ FEYİZ FIKIH FIKRA FIRÇA FIRIN FIRKA FIŞKI FITIK FITRİ",
+    "FİBER FİDAN FİDYE FİFRE FİGAN FİGÜR FİİLİ FİKİR FİKRİ FİLAN FİLAR FİLET FİLİZ FİLOZ FİLSİ FİLUM FİNAL FİNCE",
+    "FİNİŞ FİRAK FİRAR FİREZ FİRİK FİRMA FİSKE FİSTO FİSÜR FİŞEK FİŞKA FİŞLİ FİTÇİ FİTİL FİTİN FİTNE FİTRE FİYAT",
+    "FİZİK FLAMA FLEOL FLORA FLORİ FLÖRE FLÖRT FODLA FODRA FODUL FOKUS FOLYO FONDA FONDÜ FONEM FORMA FOROZ FORSA",
+    "FORSE FORTE FORUM FORZA FOSİL FRANK FRAPE FRENK FRESK FREZE FRİGO FRİSA FUAYE FUHUŞ FUJER FULAR FULYA FUNDA",
+    "FURYA FÜLÜS FÜNYE FÜSUN FÜTUR FÜZEN GABİN GABON GABRO GABYA GADİR GAFİL GAFUR GAİLE GAİTA GALAT GALİP GALİZ",
+    "GALON GALOP GALOŞ GAMBA GAMET GAMLI GAMZE GARAJ GARAZ GARBİ GARİP GAROZ GASİL GAŞİY GAUSS GAVOT GAVUR GAYDA",
+    "GAYET GAYRI GAYRİ GAYUR GAYYA GAZAL GAZAP GAZEL GAZLI GAZOZ GAZVE GEBEŞ GEBRE GEBZE GEÇÇE GEÇEK GEÇEN GEÇER",
+    "GEÇİM GEÇİŞ GEÇİT GEÇME GEDİK GEDİZ GEDME GELEN GELİM GELİN GELİR GELİŞ GELME GEMRE GENEL GENİŞ GENİZ GENOM",
+    "GEOİT GERÇİ GEREÇ GEREK GEREN GERGİ GERİM GERİŞ GERİZ GERME GERZE GETTO GEVAŞ GEVEN GEVİŞ GEVME GEYİK GEYŞA",
+    "GEYVE GEZİŞ GEZME GICIK GICIR GIDIK GIDIM GIPTA GIRLA GIYAP GİDER GİDİM GİDİŞ GİDON GİRAY GİRDİ GİREN GİRİM",
+    "GİRİŞ GİRME GİTAR GİTME GİTTİ GİYİM GİYİŞ GİYİT GİYME GİYSİ GİZEM GİZİL GİZLİ GLASE GNAYS GOCUK GODOŞ GOFRE",
+    "GOLCÜ GOLLÜ GONCA GORİL GOTÇA GOTİK GÖBEK GÖBEL GÖBÜT GÖCEN GÖCÜK GÖÇER GÖÇME GÖÇÜK GÖÇÜM GÖÇÜŞ GÖDEN GÖDEŞ",
+    "GÖĞEM GÖĞÜS GÖKÇE GÖLEK GÖLET GÖLGE GÖLÜK GÖMEÇ GÖMME GÖMÜK GÖMÜŞ GÖMÜT GÖNCÜ GÖNEN GÖNÜL GÖNYE GÖREV GÖRGÜ",
+    "GÖRME GÖRÜM GÖRÜŞ GÖVDE GÖVEK GÖVEL GÖVEM GÖYME GÖYÜK GÖZCÜ GÖZDE GÖZER GÖZGÜ GÖZLÜ GRADO GRENA GRİDA GRİZU",
+    "GROGİ GROSA GUANO GUARD GUATR GUDDE GUGUK GULAŞ GULET GURME GURUP GURUR GUSTO GUSÜL GÜBRE GÜBÜR GÜCÜK GÜCÜN",
+    "GÜÇLÜ GÜDEK GÜDÜK GÜDÜL GÜDÜM GÜFTE GÜĞÜM GÜLCÜ GÜLEÇ GÜLLE GÜLLÜ GÜLME GÜLÜK GÜLÜŞ GÜLÜT GÜMAN GÜMEÇ GÜMÜL",
+    "GÜMÜŞ GÜNAH GÜNCE GÜNDE GÜNEÇ GÜNEŞ GÜNEY GÜNLÜ GÜPÜR GÜRCÜ GÜREŞ GÜRSU GÜRUH GÜRÜN GÜTME GÜVEÇ GÜVEN GÜVEY",
+    "GÜVEZ GÜZEL GÜZEY GÜZÜN HABBE HABER HABEŞ HABİP HABİS HACET HACİM HACİR HACİZ HAÇLI HADDE HADIM HADİM HADİS",
+    "HAFIZ HAFİF HAFİK HAFİT HAFTA HAHAM HAHHA HAİLE HAİTİ HAKAN HAKAS HAKÇA HAKEM HAKİM HAKİR HAKLI HALAÇ HALAS",
+    "HALAT HALAY HALEF HALEL HALEN HALET HALFA HALİÇ HALİK HALİM HALİS HALKA HALUK HAMAK HAMAL HAMAM HAMEL HAMIZ",
+    "HAMİL HAMİŞ HAMLA HAMLE HAMSE HAMSİ HAMUR HAMUT HANAK HANAY HANCI HANDE HANEK HANGİ HANIM HANOİ HANUT HANYA",
+    "HAPAZ HAPÇI HAPİS HAPŞU HARAÇ HARAM HARAP HARAR HARBE HARBİ HAREM HARIM HARIN HARİÇ HARİM HARİR HARİS HARLI",
+    "HARTA HASAR HASAT HASBİ HASEP HASET HASIL HASIM HASIR HASİS HASPA HASSA HASSE HASTA HASUT HAŞAT HAŞIL HAŞİN",
+    "HAŞİR HAŞİŞ HAŞİV HATAY HATIL HATIR HATİF HATİM HATİP HATMİ HATTA HATUN HAVAİ HAVAN HAVAS HAVİT HAVLI HAVLU",
+    "HAVRA HAVSA HAVUÇ HAVUT HAVUZ HAVVA HAVYA HAVZA HAYAL HAYAT HAYBE HAYCI HAYDA HAYDİ HAYFA HAYIF HAYIR HAYIT",
+    "HAYIZ HAYLİ HAYTA HAZAN HAZAR HAZCI HAZIK HAZIM HAZIR HAZİN HAZNE HAZRO HECİN HEDEF HEDER HEDİK HEKİM HELAK",
+    "HELAL HELEN HELİK HELİS HELKE HELME HELVA HEMEN HEMPA HEMŞO HEMZE HENÜZ HEPSİ HEREK HERİF HERİK HERTZ HERZE",
+    "HESAP HEVES HEYBE HEYET HEZAR HEZEL HEZEN HIFIZ HIMIŞ HINIS HIRBO HIRKA HIRLI HISIM HIŞIM HIŞIR HIYAR HIZAR",
+    "HIZIR HIZLA HIZLI HIZMA HİCAP HİCAZ HİCİV HİCRİ HİÇÇİ HİDİV HİDRA HİKEM HİLAF HİLAL HİLAT HİLTİ HİLYE HİMEN",
+    "HİNDİ HİNDU HİPPİ HİSAR HİSÇE HİSLİ HİSSE HİSSİ HİTAM HİTAN HİTAP HİTİT HİZAN HİZİP HODAN HODRİ HOKEY HOKKA",
+    "HONAZ HOPPA HORON HOROZ HORST HOŞAF HOŞÇA HOŞUR HOTOZ HOZAN HOZAT HÖDÜK HÖYÜK HUDUT HUKUK HULUL HULUS HUMAR",
+    "HUMMA HUMOR HUMUS HURDA HURMA HURRA HURUÇ HUSUF HUSUL HUSUS HUSYE HUTBE HUTUT HUYLU HUZUR HÜCRE HÜCUM HÜKMİ",
+    "HÜKÜM HÜLLE HÜLYA HÜNER HÜNSA HÜRLE HÜRYA HÜSÜN HÜYÜK HÜZME HÜZÜN IĞDIR IĞRIP IHMAK ILGAR ILGAZ ILGIM ILGIN",
+    "ILICA ILIMA ILTAR IRAMA IRGAT IRKÇI IRMAK ISKAT ISLAH ISLAK ISLIK ISRAR ISSIZ ISTAR IŞIMA IŞKIN IŞTIR ITLAK",
+    "ITRAH IZGIN IZRAR İBARE İBATE İBDAİ İBLAĞ İBLİS İBRAZ İBRET İBRİK İBZAL İCBAR İCMAL İÇERİ İÇİCİ İÇKİN İÇLEM",
+    "İÇLİK İÇMEK İÇREK İÇSEL İÇSİZ İÇTEN İÇYÜZ İDADİ İDAME İDARE İDARİ İDDİA İDEAL İDMAN İDRAK İDRAR İFADE İFFET",
+    "İFHAM İFLAH İFLAS İFRAĞ İFRAT İFRAZ İFRİT İFSAT İFTAR İĞDİR İĞDİŞ İĞFAL İĞLİK İHALE İHATA İHBAR İHDAS İHLAK",
+    "İHLAL İHLAS İHMAL İHRAÇ İHRAM İHRAZ İHSAN İHSAS İHTAR İHVAN İHZAR İKAME İKBAL İKDAM İKİCİ İKİLİ İKLİL İKLİM",
+    "İKMAL İKONA İKRAH İKRAM İKRAR İKRAZ İKSİR İLAHE İLAHİ İLAVE İLBAY İLENÇ İLERİ İLETİ İLGEÇ İLHAK İLHAM İLHAN",
+    "İLKAH İLKEL İLKİN İLLET İLMEK İLMİK İLZAM İMALE İMALI İMAME İMBAT İMBİK İMDAT İMECE İMKAN İMLEÇ İMLEK İMLİK",
+    "İMMÜN İMREN İMROZ İMSAK İNANÇ İNCİK İNCİL İNCİR İNDİS İNFAK İNFAZ İNGİN İNKAR İNMEK İNÖNÜ İNSAF İNSAN İNŞAT",
+    "İNTAÇ İNTAK İNTAN İNZAL İPÇİK İPEKA İPHAM İPLİK İPSİZ İPTAL İPUCU İRADE İRADİ İRFAN İRİCE İRİTE İRKME İRMİK",
+    "İRONİ İRSAL İRSEN İRŞAT İSALE İSEVİ İSHAL İSKAN İSKOÇ İSLAM İSLAV İSLİM İSMEN İSMET İSNAT İSPAT İSPİR İSPİT",
+    "İSRAF İSTEK İSTEM İSTER İSTİF İSTİM İSTOP İSVEÇ İSYAN İŞEME İŞGAL İŞKAL İŞKİL İŞLEK İŞLEM İŞLEV İŞLİK İŞMAR",
+    "İŞRET İŞSİZ İŞTAH İŞTEŞ İŞYAR İTAAT İTEĞİ İTHAF İTHAL İTHAM İTİCİ İTİLA İTİNA İTLAF İTLİK İTMAM İTMEK İVEDİ",
+    "İVESİ İVMEK İYİCE İZABE İZAFE İZAFİ İZALE İZHAR İZLEK İZLEM İZLEV İZMİR İZMİT İZNİK İZOLE İZZET JAKAR JANTİ",
+    "JAPON JARSE JELOZ JETON JİKLE JİLET JOKER JOKEY JÜPON KABAK KABAN KABIZ KABİL KABİN KABİR KABLO KABUK KABUL",
+    "KABUS KABZA KAÇAK KAÇAR KAÇIK KAÇIŞ KAÇLI KAÇMA KAÇTA KADAR KADEH KADEM KADER KADIN KADİM KADİR KADİT KADRO",
+    "KADÜK KAFAM KAFES KAFİR KAFUR KAGİR KAĞAN KAĞIT KAĞNI KAHIR KAHİL KAHİN KAHİR KAHPE KAHTA KAHVE KAHYA KAİDE",
+    "KAİME KAKAÇ KAKAO KAKIÇ KAKIM KAKIŞ KAKMA KAKÜL KALAK KALAN KALAS KALAY KALBİ KALCI KALÇA KALEM KALFA KALIÇ",
+    "KALIK KALIM KALIN KALIP KALIŞ KALIT KALMA KALYA KAMAN KAMÇI KAMER KAMET KAMGA KAMIŞ KAMİL KAMUS KANAL KANAT",
+    "KANCA KANIK KANIŞ KANIT KANİŞ KANKA KANLI KANMA KANON KANTO KANUN KAPAK KAPAN KAPIŞ KAPİK KAPİŞ KAPLI KAPMA",
+    "KAPRİ KAPUT KAPUZ KARAF KARAR KARAY KARGA KARGI KARGO KARHA KARIK KARIN KARIŞ KARLI KARMA KARNE KARNİ KAROT",
+    "KARST KARŞI KARUN KARYE KASAP KASEM KASET KASIK KASIM KASIR KASIT KASİS KASKO KASLI KASMA KASNI KASTİ KAŞAN",
+    "KAŞAR KAŞIK KAŞİF KAŞLI KATAR KATÇI KATER KATIK KATIM KATIR KATİL KATİP KATKI KATLI KATMA KATOT KATRE KAVAF",
+    "KAVAK KAVAL KAVAS KAVAT KAVGA KAVİL KAVİM KAVİS KAVKI KAVMİ KAVUK KAVUN KAVUT KAVUZ KAYAÇ KAYAK KAYAN KAYAR",
+    "KAYGI KAYIK KAYIN KAYIP KAYIR KAYIŞ KAYIT KAYMA KAYME KAYRA KAYŞA KAZAK KAZAN KAZAZ KAZIK KAZIL KAZIM KAZMA",
+    "KEBAN KEBAP KEBİR KEBZE KEDER KEFAL KEFEN KEFİL KEFİR KEFNE KEHLE KEKEÇ KEKİK KEKRE KELAM KELEK KELEM KELEP",
+    "KELER KELES KELEŞ KELİK KELLE KELLİ KEMAH KEMAL KEMAN KEMER KEMHA KEMİK KEMRE KENAR KENDİ KENEF KENET KENYA",
+    "KEPÇE KEPEK KEPEZ KEPİR KEPME KERDE KEREM KERES KERİH KERİM KERİZ KERKİ KERTE KERTİ KESAT KESBİ KESEK KESEL",
+    "KESEN KESER KESİF KESİK KESİM KESİN KESİR KESİŞ KESİT KESKİ KESME KESRE KEŞAN KEŞAP KEŞEN KEŞİF KEŞİK KEŞİŞ",
+    "KEŞKE KEŞKİ KETAL KETEN KETON KETUM KEVEL KEVEN KEYFİ KEYİF KIBLE KIDEM KILGI KILIÇ KILIF KILIK KILIR KILIŞ",
+    "KILLI KILMA KIMIL KIMIZ KINIK KINLI KIPIK KIPMA KIPTİ KIRAÇ KIRAN KIRAT KIRAY KIRBA KIRCA KIRCI KIRIK KIRIM",
+    "KIRKI KIRMA KISAÇ KISAS KISIK KISIM KISIR KISIŞ KISIT KISKA KISKI KISMA KISMİ KISSA KIŞIN KIŞIR KIŞLA KIŞRİ",
+    "KITAL KITIK KITIR KIVAM KIYAK KIYAM KIYAS KIYGI KIYIK KIYIM KIYIN KIYIŞ KIYMA KIYYE KIZAK KIZAN KIZIK KIZIL",
+    "KIZIŞ KIZMA KİBAR KİBİR KİFAF KİKLA KİLER KİLİM KİLİS KİLİT KİLİZ KİLLİ KİLSİ KİLÜS KİMSE KİMÜS KİMYA KİNCİ",
+    "KİNİK KİNİN KİNİŞ KİNLİ KİNOA KİRAZ KİRDE KİREÇ KİREN KİRİL KİRİŞ KİRLİ KİRPİ KİRVE KİSRA KİSVE KİTAP KİTİN",
+    "KİTLE KİTRE KİZİR KLAPA KLİMA KLİPS KLİŞE KOALA KOBAY KOBRA KOÇAK KOÇAN KODES KOFRA KOFTİ KOFUL KOĞUŞ KOKAK",
+    "KOKET KOKMA KOKOŞ KOKOT KOKOZ KOKUŞ KOLAJ KOLAN KOLAY KOLCU KOLEJ KOLİK KOLİT KOLLU KOLON KOLPO KOLSU KOLYE",
+    "KOLZA KOMAR KOMBİ KOMİK KOMOT KOMŞU KOMUT KOMÜN KONAK KONDU KONİK KONMA KONSA KONUK KONUM KONUR KONUŞ KONUT",
+    "KOPAL KOPÇA KOPİL KOPMA KOPOY KOPUK KOPUŞ KOPUZ KOPYA KORAL KORKU KORNA KORNO KORSE KORTE KORUK KORUN KORZA",
+    "KOŞAÇ KOŞAM KOŞİN KOŞMA KOŞUK KOŞUL KOŞUM KOŞUN KOŞUT KOTAN KOTON KOTRA KOVAN KOVCU KOVMA KOVUK KOVUŞ KOYAK",
+    "KOYAR KOYMA KOYUN KOYUŞ KOYUT KOZAK KÖÇEK KÖFTE KÖHNE KÖKÇÜ KÖKEN KÖKLÜ KÖKSÜ KÖLÜK KÖMBE KÖMEÇ KÖMÜR KÖMÜŞ",
+    "KÖPEK KÖPRÜ KÖPÜK KÖRPE KÖRÜK KÖSÇÜ KÖSEM KÖSNÜ KÖŞEK KÖTEK KÖYCÜ KÖYLÜ KRAÇA KRAMP KRANK KRAVL KREDİ KREMA",
+    "KREPE KRİKO KROKİ KROME KROŞE KUBAT KUBBE KUBUR KUCAK KUÇMA KUDAS KUDUZ KUDÜM KUDÜS KUKLA KULAÇ KULAK KULİS",
+    "KULLE KULUN KULÜP KUMAR KUMAŞ KUMCU KUMLA KUMLU KUMRU KUMSU KUMUÇ KUMUL KUNDA KUPES KUPLE KUPON KUPÜR KURAK",
+    "KURAL KURAM KURAN KURCA KURGU KURMA KURNA KURON KURRA KURUL KURUM KURUN KURUŞ KURUT KURYA KURYE KUSMA KUSUR",
+    "KUŞAK KUŞÇA KUŞÇU KUŞET KUŞKU KUTAN KUTLU KUTNU KUTSİ KUTUP KUTUR KUVER KUVÖZ KUVVE KUYTU KUYUM KUZEN KUZEY",
+    "KUZİN KÜBİK KÜÇÜK KÜFLÜ KÜFÜR KÜKRE KÜLAH KÜLÇE KÜLEK KÜLLİ KÜLLÜ KÜLOT KÜLTE KÜMES KÜNCÜ KÜNDE KÜNYE KÜPLÜ",
+    "KÜPÜR KÜRAR KÜRDİ KÜREK KÜRİT KÜRSÜ KÜSKÜ KÜSME KÜSPE KÜSUF KÜSUR KÜŞAT KÜŞNE KÜŞÜM KÜTİN KÜTLE KÜTLÜ KÜTÖR",
+    "KÜTÜK KÜVET LAÇIN LAÇİN LAÇKA LADEN LADES LADİK LADİN LAFÇI LAFIZ LAFZİ LAGAR LAGOS LAGÜN LAĞIM LAĞIV LAHİT",
+    "LAHOS LAHUT LAHZA LAKAP LAKÇI LAKİN LAKOZ LAMBA LAMEL LANDO LANET LANSE LAPON LARGO LARVA LASKİ LASTA LATİF",
+    "LATİN LAVAJ LAVAŞ LAVTA LAVUK LAYIK LAZCA LAZER LAZIM LAZUT LEÇEK LEDÜN LEGAL LEĞEN LEHÇE LEHİM LEMİS LEMUR",
+    "LENFA LENTO LEPRA LERZE LETÇE LEVHA LEVYE LEYDİ LEYLİ LEZAR LEZİZ LIĞLI LIKIR LİBAS LİBOŞ LİBRE LİBYA LİDER",
+    "LİFLİ LİGER LİGHT LİKEN LİKİT LİKÖR LİMAN LİMBO LİMİT LİMON LİNET LİNİN LİPİT LİPOM LİRET LİRİK LİSAN LİSTE",
+    "LİTRE LİVAR LİYAN LİZOL LİZÖZ LOBUT LODOS LOGOS LOJİK LOKAL LOKMA LOKUM LONCA LONGA LOPUR LORTA LOŞÇA LOTUS",
+    "LÖKOZ LÖPÜR LÜFER LÜGAT LÜGOL LÜMEN LÜNET LÜPÇÜ LÜTUF LÜVER LÜZUM MAADA MABAT MABET MABUT MACAR MACUN MAÇKA",
+    "MADAM MADDE MADDİ MADEM MADEN MADER MADİK MADUN MAFİŞ MAFYA MAGMA MAGRİ MAHAL MAHFE MAHFİ MAHIV MAHİR MAHRA",
+    "MAHUR MAHUT MAHYA MAİLE MAJÖR MAKAK MAKAM MAKAS MAKAT MAKET MAKRO MAKSİ MAKTA MAKTU MAKUL MAKUS MALAK MALAZ",
+    "MALCA MALCI MALEN MALİK MALTA MALUL MALUM MALYA MAMAK MAMBO MAMUL MAMUR MAMUT MANAS MANAT MANAV MANCA MANÇU",
+    "MANDA MANEJ MANEN MANGA MANGO MANİA MANTI MANTİ MANTO MAOCU MAPUS MARAL MARAZ MARDA MARİZ MARKA MARKE MARKİ",
+    "MARON MARTI MARUF MARUL MARUZ MARYA MASAJ MASAL MASAT MASİF MASKE MASNU MASON MASÖR MASÖZ MASTI MASUM MASUN",
+    "MAŞER MAŞUK MATAH MATBU MATEM MATİZ MATLA MATUF MATUH MAVAL MAVİŞ MAVNA MAVRA MAYIN MAYIS MAYNA MAZAK MAZOT",
+    "MAZUR MEBDE MEBİZ MEBNİ MEBUS MECAL MECAZ MECMU MECRA MECUS MEDAR MEDET MEDİH MEDÜZ MEDYA MEFUL MEĞER MEHAZ",
+    "MEHDİ MEHİL MEHLE MEKAN MEKİK MELAL MELAS MELCE MELEK MELES MELEŞ MELEZ MELİK MELON MELUL MELUN MEMAT MEMBA",
+    "MEMNU MEMUL MEMUR MENFA MENFİ MENŞE MENUS MERAK MERAL MERAM MERCİ MEREK MERES MERET MERİÇ MERİH MERMİ MESAİ",
+    "MESAJ MESEL MESEN MESİH MESMU MESUL MESUT MEŞBU MEŞİN MEŞRU MEŞUM METAL METAN METBU METİL METİN METİS METOT",
+    "METRE METRO MEVDU MEVKİ MEVLA MEVTA MEVUT MEVZİ MEVZU MEYAN MEYİL MEYUS MEYVA MEYVE MEZAR MEZAT MEZON MEZRA",
+    "MEZRU MEZUN MEZÜR MEZZO MICIR MIGIR MIGRİ MIHÇI MIHLI MIRRA MISIR MISRA MİÇEL MİDYE MİKAP MİKOZ MİKRO MİLAS",
+    "MİLAT MİLEL MİLİM MİLİS MİLLİ MİMAR MİMİK MİMLİ MİNİK MİNÖR MİNSK MİRAÇ MİRAS MİRAT MİRİM MİRZA MİSAK MİSAL",
+    "MİSEL MİSİL MİSİS MİTİL MİTOS MİTOZ MİYAR MİYAV MİYAZ MİYOM MİYOP MİZAÇ MİZAH MİZAN MOBİL MODEL MODEM MODÜL",
+    "MOĞOL MOHER MOLAS MOLLA MOLOZ MONAT MONTE MOPET MORAL MOREN MORTO MORUK MOTEL MOTİF MOTOR MOTTO MOUSE MOZAK",
+    "MÖBLE MÖSYÖ MUARE MUCİP MUCİR MUCİT MUCUK MUCUR MUFLA MUĞLA MUHAL MUHAT MUHİK MUHİL MUHİP MUHİT MUJİK MUKİM",
+    "MUKNİ MUKUS MULAJ MUMCU MUMLU MUMYA MUNİS MURAT MURİS MUSAP MUSIR MUSKA MUSON MUŞLU MUŞTA MUŞTU MUTAF MUTAT",
+    "MUTÇU MUTKİ MUTLU MUYLU MUZIR MUZİP MUZSU MUZUR MÜBAH MÜDÜR MÜFİT MÜFTÜ MÜHİM MÜHRE MÜHÜR MÜJDE MÜLGA MÜLKİ",
+    "MÜMAS MÜMİN MÜNŞİ MÜRAİ MÜRİT MÜRUR MÜŞİR MÜZİÇ MÜZİK NABIZ NACAK NAÇAR NAÇİZ NADAN NADAS NADİM NADİR NAFİA",
+    "NAFİZ NAFTA NAĞME NAHAK NAHIR NAHİF NAHİV NAHOŞ NAKDİ NAKIS NAKIŞ NAKIZ NAKİL NAKİP NAKİT NAKLİ NAKŞİ NALAN",
+    "NALÇA NALIN NALLI NAMAZ NAMLI NAMLU NAMUS NANAY NANİK NARİN NASIL NASIP NASIR NASİP NASİR NAŞAD NAŞİR NATIR",
+    "NATUK NATÜR NAURU NAZAL NAZAR NAZIM NAZIR NAZİK NAZİL NAZİR NAZLI NEBAT NECAT NECİP NEDBE NEDEN NEDİM NEFER",
+    "NEFES NEFHA NEFİR NEFİS NEFİY NEFSİ NEFTE NEFTİ NEHİR NEHİY NEKES NEKRE NELER NEMÇE NEMLİ NEMSE NEPAL NESEP",
+    "NESİÇ NESİH NESİL NESİM NESİR NESNE NEŞET NEŞİR NEVİR NEYÇE NEYSE NEZİF NEZİH NEZİR NEZLE NISIF NİCEL NİÇİN",
+    "NİFAK NİĞDE NİHAİ NİHAN NİJER NİKAH NİKAP NİKEL NİMET NİNNİ NİPEL NİSAİ NİSAN NİSAP NİSPİ NİŞAN NİTEL NİYAZ",
+    "NİYET NİZAM NİZİP NODUL NODÜL NOGAY NOHUT NOKRA NOKTA NONOŞ NOTAM NOTER NÖBET NÖRON NUKUT NUMEN NURLU NUTUK",
+    "NÜANS NÜFUS NÜFUZ NÜKTE NÜKUL NÜSHA NÜZUL OBERJ OBRUK OCUMA ODACI ODALI ODEON ODSUZ OFANS OFLAZ OFRİS OFSET",
+    "OĞLAK OĞLAN OJELİ OKAPİ OKLUK OKRUK OKSİT OKTAN OKTAV OKUMA OKUME OLASI OLCAY OLÇUM OLEİK OLEİN OLGUN OLMAK",
+    "OLMAZ OLMUŞ OLURU OMBRA OMBRE OMLET ONAMA ONDAN ONGEN ONGUN ONİKS ONLAR ONLUK ONMAK ONSUZ OOSİT OPERA OPTİK",
+    "ORADA ORALI ORASI ORAYA ORCİK ORFOZ ORGAN ORGCU ORİON ORKİT ORLON ORMAN ORTAÇ ORTAK ORTAM ORTAY ORTEZ ORTOZ",
+    "OTACI OTAMA OTÇUL OTİST OTİZM OTLAK OTLUK OTSUL OTSUZ OVALI OVMAÇ OVMAK OYACI OYALI OYDAŞ OYLUM OYMAK OYNAK",
+    "OYNAŞ OZMOZ OZUGA ÖBÜRÜ ÖDEME ÖDLEK ÖDÜNÇ ÖĞLEN ÖĞREK ÖKSÜZ ÖLÇEK ÖLÇER ÖLÇME ÖLÇÜM ÖLÇÜN ÖLÇÜŞ ÖLÇÜT ÖLGÜN",
+    "ÖLMEK ÖLMEZ ÖLMÜŞ ÖNCEL ÖNCÜL ÖNDER ÖNERİ ÖNEZE ÖNLEM ÖNLÜK ÖNSEL ÖPMEK ÖRCİN ÖRDEK ÖREKE ÖRGEN ÖRGÜN ÖRGÜT",
+    "ÖRMEK ÖRNEK ÖRTME ÖRTÜK ÖRTÜŞ ÖRÜCÜ ÖRÜLÜ ÖTEKİ ÖTMEK ÖTÜCÜ ÖTÜRÜ ÖVMEK ÖVÜCÜ ÖVÜNÇ ÖZALP ÖZBEK ÖZDEK ÖZDEN",
+    "ÖZDEŞ ÖZEME ÖZENÇ ÖZENİ ÖZERK ÖZGÜL ÖZGÜN ÖZGÜR ÖZLEM ÖZLÜK ÖZNEL ÖZSEL PABUÇ PAÇAL PAÇOZ PADIL PADOK PAFTA",
+    "PAGAN PAHAL PAKET PALAN PALAS PALAU PALAZ PALET PALTO PAMPA PAMUK PANÇO PANDA PANEL PANİK PAPAK PAPAZ PAPEL",
+    "PARAF PARÇA PARİS PARKA PARKE PARPA PARSA PARTİ PARVA PARYA PASAJ PASAK PASÇI PASİF PASLI PASÖR PASTA PATAK",
+    "PATAL PATEN PATİK PATOZ PATSO PAUNT PAYAN PAYDA PAYEN PAYET PAYLI PAZAR PAZEN PEÇİÇ PEDAL PEDER PEKÇE PEKİN",
+    "PELİN PELİT PELTE PELUŞ PELÜR PELÜŞ PEMBE PENÇE PENES PENGÖ PENİS PENSE PENYE PERDE PEREN PERKİ PERMA PERMİ",
+    "PERON PERUK PERVA PESEK PESÜS PEŞİN PEŞLİ PEŞTU PETEK PEYDA PEYKE PIHTI PINAR PIRPI PIRTI PISMA PIŞIK PİGME",
+    "PİKAJ PİKAP PİKET PİLAV PİLİÇ PİLLİ PİLOT PİNEL PİNES PİNTİ PİPET PİRİT PİSİK PİSİN PİŞEK PİŞİK PİŞİM PİŞME",
+    "PİŞTİ PİTON PİVOT PİYAN PİYAZ PİYES PİYON PİZZA PLAKA PLASE PLATİ PLATO PLAZA PLİLİ PLİSE POKER POLAR POLAT",
+    "POLEN POLİM POLİP POLİS POLKA POLÜM POMAK POMAT POMPA PONJE PONZA POPÇU PORNO PORTE PORTO POSOF POSTA POŞET",
+    "POTAS POTİN POTUK POTUR POYRA POZLU PÖÇÜK PÖTÜR PRAFA PRENS PRESE PRİNT PROJE PROVA PRUVA PUDRA PUFLA PULCU",
+    "PULLU PULSU PULUÇ PUMBA PUNTA PUNTO PUSAT PUSET PUSLU PUSMA PUVAR PÜNEZ PÜREN PÜRÜZ PÜSÜR PÜTÜR RABAT RABIT",
+    "RACON RADAR RADDE RADON RADYO RAFİT RAFLI RAFYA RAGBİ RAHAT RAHİM RAHİP RAHLE RAHNE RAKAM RAKET RAKIM RAKİK",
+    "RAKİP RAKİT RAKOR RAKUN RALLİ RAMAK RAMPA RANDA RANZA RAPOR RASAT RASIT RASPA RASYO RATIP RAUNT RAYBA RAYİÇ",
+    "RAYLI REAYA REBAP RECEP RECİM REÇEL REDİF REFAH REFİK REFLÜ REFÜJ REHİN REJİM REKAT REKİZ REKOR REMEL REMİL",
+    "REMİZ REMZİ RENDE RESEN RESİF RESİM RESMİ RESTO RESUL REŞİT REŞME REVAÇ REVAK REVAN REVİR REVİŞ REYON REZİL",
+    "RIZIK RİCAL RİCAT RİJİT RİMEL RİNGA RİTİM RİYAD RİYAL ROBOT RODAJ RODEO ROKET ROLCÜ ROMAN ROMEN RONDO ROSTO",
+    "ROTİL ROTOR ROZET RÖFLE RÖGAR RÖLİK RÖTAR RÖTUŞ RUBAİ RUBLE RUFAİ RUGAN RUHÇA RUHÇU RUHEN RUHLU RUJLU RULET",
+    "RUMBA RUMCA RUMUZ RUNİK RUSÇA RUSYA RUTİN RÜESA RÜKÜN RÜKÜŞ RÜSUM RÜSUP RÜSVA RÜTBE RÜYET SABAH SABAN SABIK",
+    "SABIR SABİT SABUH SABUN SABUR SAÇAK SAÇIK SAÇIŞ SAÇLI SAÇMA SADAK SADET SADIK SADIR SADİK SADME SAFÇA SAFER",
+    "SAFHA SAFİR SAFRA SAĞCI SAĞIM SAĞIN SAĞIR SAĞMA SAĞRI SAHAF SAHAN SAHİH SAHİL SAHİP SAHİT SAHNE SAHRA SAHRE",
+    "SAHTE SAHUR SAİKA SAKAF SAKAK SAKAL SAKAR SAKAT SAKIN SAKIT SAKIZ SAKİL SAKİM SAKİN SAKİT SAKLI SAKSI SALAH",
+    "SALAK SALAM SALAŞ SALAT SALCI SALÇA SALEP SALGI SALIK SALİK SALİM SALİP SALLI SALMA SALON SALOZ SALPA SALSA",
+    "SALTA SALTO SALUR SALVO SALYA SAMAN SAMBA SAMOA SAMSA SAMUR SAMUT SANAL SANAT SANCI SANEM SANGI SANIK SANIŞ",
+    "SANKİ SANLI SANMA SANRI SAPAK SAPAN SAPIK SAPIŞ SAPKI SAPLI SAPMA SARAÇ SARAK SARAT SARAY SARGI SARIK SARIM",
+    "SARIŞ SARIZ SARİG SARİH SARMA SARPA SASON SATEN SATHİ SATIH SATIM SATIR SATIŞ SATİR SATMA SAUNA SAVAK SAVAN",
+    "SAVAP SAVAŞ SAVAT SAVCA SAVCI SAVIŞ SAVLA SAVLO SAVMA SAVUR SAYAÇ SAYFA SAYGI SAYHA SAYIM SAYIN SAYIŞ SAYMA",
+    "SAYRI SAZAK SAZAN SAZCI SAZLI SEANS SEBAT SEBEN SEBEP SEBİL SEBZE SECDE SEÇAL SEÇİM SEÇİŞ SEÇKİ SEÇME SEDEF",
+    "SEDİR SEDYE SEFER SEFİH SEFİL SEFİR SEGAH SEHER SEHİM SEHİV SEHPA SEKEL SEKİL SEKİŞ SEKİZ SEKME SEKSİ SEKTE",
+    "SELAM SELEF SELEK SELEN SELİM SELİS SELVA SELVİ SEMAH SEMAİ SEMAN SEMEN SEMER SEMİH SEMİZ SENCE SENEK SENET",
+    "SENİR SENİT SEPEK SEPET SEPYA SERAK SERAP SERÇE SEREN SERGİ SERİK SERİM SERİN SERİŞ SERME SERUM SERVİ SESÇİ",
+    "SESLİ SETER SETİK SETİR SETRE SEVAP SEVDA SEVER SEVGİ SEVİM SEVİR SEVİŞ SEVME SEYEK SEYİR SEYİS SEYİT SEZGİ",
+    "SEZİŞ SEZME SEZON SICAK SIÇAK SIÇAN SIÇMA SIFAT SIFIR SIĞAÇ SIĞIN SIĞIR SIĞLA SIĞMA SIHHİ SIHRİ SIKÇA SIKIM",
+    "SIKIT SIKMA SIMAK SINAİ SINAV SINDI SINIF SINIK SINIR SINMA SIRAT SIRCI SIRÇA SIRIK SIRIM SIRLI SIRMA SISKA",
+    "SITMA SIVAT SIVIK SIYGI SIZAK SIZIŞ SIZMA SİBER SİBOP SİCİL SİCİM SİDİK SİFİN SİFON SİGAR SİĞİL SİHİR SİİRT",
+    "SİKKE SİKME SİLAH SİLAJ SİLGİ SİLİK SİLİS SİLİŞ SİLKİ SİLLE SİLME SİMAV SİMGE SİMİT SİMYA SİNEK SİNİK SİNİR",
+    "SİNİŞ SİNLE SİNME SİNOP SİNSİ SİNÜS SİPER SİPSİ SİREN SİRET SİRKE SİRMO SİROZ SİRTO SİSLİ SİTEM SİTİL SİVAS",
+    "SİVİL SİVRİ SİYAH SİYAK SİYEK SİYER SİYME SİZCE SKALA SKİNK SLASH SLAYT SOFRA SOFTA SOFYA SOĞAN SOĞUK SOKAK",
+    "SOKET SOKMA SOKRA SOKUM SOKUR SOKUŞ SOLAK SOLCU SOLMA SOLOZ SOLUK SOLUŞ SOMAK SOMON SOMUN SOMUT SOMYA SONAR",
+    "SONAT SONDA SONKİ SONLU SONRA SONUÇ SORGU SORİT SORMA SORTİ SORUM SORUN SORUŞ SOSİS SOSLU SOYKA SOYLU SOYMA",
+    "SOYUM SOYUŞ SOYUT SÖĞÜŞ SÖĞÜT SÖKEL SÖKME SÖKÜK SÖKÜM SÖKÜN SÖKÜŞ SÖLOM SÖNME SÖNÜK SÖNÜM SÖNÜŞ SÖVEN SÖVGÜ",
+    "SÖVME SÖVÜŞ SÖZCE SÖZCÜ SÖZDE SÖZEL SÖZLÜ SPAZM SPERM SPREY STANT START STATÜ STENO STENT STEPS STİLO STREÇ",
+    "STRES STUPA SUARE SUBAY SUBRA SUBYE SUCUK SUCUL SUÇLU SUDAK SUDAN SUFLE SUKUT SULAK SULTA SULUK SUMAK SUNAK",
+    "SUNGU SUNMA SUNTA SUNUM SUNUŞ SUOKU SUPAP SUPLA SURAT SURET SURUÇ SUSAK SUSAM SUSKU SUSMA SUSTA SUSUŞ SUSUZ",
+    "SUTAŞ SUTLU SUVAT SUYUK SÜBEK SÜBUT SÜBYE SÜCUT SÜFLİ SÜĞME SÜKSE SÜKUN SÜKUT SÜLUK SÜLÜK SÜLÜN SÜLÜS SÜMEK",
+    "SÜMEN SÜMER SÜMÜK SÜNGÜ SÜNME SÜNNİ SÜPER SÜRAT SÜREÇ SÜREK SÜREM SÜRFE SÜRGÜ SÜRME SÜRRE SÜRUR SÜRÜM SÜRÜŞ",
+    "SÜSEN SÜSLÜ SÜSME SÜTÇÜ SÜTLÜ SÜTRE SÜTSÜ SÜTUN SÜVEN SÜVME SÜYEK SÜYÜM SÜZEK SÜZGÜ SÜZME SÜZÜK SÜZÜŞ ŞABAN",
+    "ŞABAŞ ŞAFAK ŞAFİİ ŞAFUL ŞAHAP ŞAHIS ŞAHİN ŞAHİT ŞAHNE ŞAHSİ ŞAİBE ŞAİRE ŞAKAK ŞAKIT ŞAKUL ŞALAK ŞAMAN ŞAMAR",
+    "ŞAMİL ŞANLI ŞAPÇI ŞAPEL ŞAPKA ŞAPLI ŞARAP ŞARKI ŞARKİ ŞARPİ ŞARTI ŞARYO ŞAŞAA ŞAŞMA ŞATIR ŞAVUL ŞAYAK ŞAYAN",
+    "ŞAYET ŞAYİA ŞAYKA ŞEBEK ŞEDDE ŞEDİT ŞEFİK ŞEHİR ŞEHİT ŞEHLA ŞEKEL ŞEKER ŞEKİL ŞEKLİ ŞEKVA ŞELEK ŞELPE ŞEMSE",
+    "ŞEMSİ ŞEPİT ŞERAN ŞEREF ŞERHA ŞERİF ŞERİK ŞERİR ŞERİT ŞERPA ŞETİM ŞINAV ŞIPKA ŞIRAK ŞİFON ŞİFRE ŞİKAR ŞİLEM",
+    "ŞİLEP ŞİLİN ŞİLTE ŞİMAL ŞİMDİ ŞİNİK ŞİNTO ŞİRAN ŞİRİN ŞİŞEK ŞİŞİK ŞİŞKO ŞİŞLİ ŞİŞME ŞİTAP ŞOFÖR ŞOPAR ŞORCA",
+    "ŞOSET ŞOSON ŞOVEN ŞÖLEN ŞÖMİZ ŞÖYLE ŞUARA ŞUBAT ŞUHUT ŞUNCA ŞURUP ŞÜKÜR ŞÜMUL ŞÜPHE TAALA TABAK TABAN TABİİ",
+    "TABİP TABİR TABLA TABLO TABUR TABUT TABYA TACİK TACİL TACİR TACİZ TAÇLI TADAT TADIM TADİL TAFRA TAFTA TAHIL",
+    "TAHİN TAHİR TAHRA TAHTA TAKAS TAKAT TAKIK TAKIM TAKİM TAKİP TAKKE TAKLA TAKMA TAKOZ TAKSA TAKSİ TAKTİ TAKVA",
+    "TALAK TALAN TALAS TALAŞ TALAZ TALEP TALER TALİH TALİK TALİL TALİM TALİP TAMAH TAMAM TAMİK TAMİM TAMİR TANEN",
+    "TANGO TANIK TANIM TANIŞ TANIT TANİN TANRI TAOCU TAPAN TAPIŞ TAPİR TAPMA TAPON TARAF TARAK TARAŞ TARAZ TARET",
+    "TARIM TARİF TARİH TARİK TARİZ TARLA TARTI TASAR TASDİ TASIM TASMA TASNİ TAŞAK TAŞÇI TAŞIL TAŞIM TAŞIT TAŞLI",
+    "TAŞMA TAŞRA TAŞSI TATAR TATİL TATLI TATMA TAVAF TAVAN TAVAS TAVCI TAVIR TAVİK TAVİZ TAVLA TAVLI TAVUK TAVUS",
+    "TAYFA TAYGA TAYIN TAYİN TAYİP TAZİM TAZİP TAZİZ TEALİ TEATİ TEBAA TEBER TECİL TECİM TEDAİ TEDİP TEĞET TEHİR",
+    "TEHİT TEİST TEİZM TEKÇİ TEKEL TEKER TEKİL TEKİN TEKİR TEKİT TEKKE TEKLİ TEKME TEKNE TEKST TELAŞ TELEF TELEK",
+    "TELEM TELES TELİF TELİN TELİS TELLİ TELSİ TELVE TEMAS TEMEK TEMEL TEMİN TEMİZ TEMPO TENGE TENHA TENİS TENOR",
+    "TENTE TENYA TEORİ TEPİK TEPİR TEPİŞ TEPKE TEPKİ TEPME TEPSİ TERAS TERBİ TEREK TERES TERFİ TERİM TERKİ TERLİ",
+    "TERME TERÖR TERZİ TESİR TESİS TESİT TESRİ TESTİ TEŞCİ TEŞNE TEŞRİ TEŞYİ TETİK TETİR TEVDİ TEVEK TEVİL TEVKİ",
+    "TEVSİ TEVZİ TEYEL TEYİT TEYZE TEZAT TEZCE TEZEK TEZLİ TIBBİ TIFIL TIKAÇ TIKIM TIKIR TIKIZ TIKMA TIMAR TINAZ",
+    "TINMA TIPKI TIRAK TIRAŞ TIRCI TIRIK TIRIL TIRIS TİFÜS TİKEL TİLKİ TİMÜS TİNER TİPİK TİRAJ TİRAN TİRAT TİRİT",
+    "TİRİZ TİRLE TİRSİ TİRŞE TİTAN TİTİZ TOHUM TOKAÇ TOKAT TOKLU TOKUZ TOKYO TOLGA TOMAK TOMAR TONAJ TONER TONGA",
+    "TONİK TONLA TONLU TONOZ TONYA TOPAÇ TOPAK TOPAL TOPAZ TOPÇU TOPİK TOPLA TOPLU TOPUK TOPUR TOPUT TOPUZ TORAK",
+    "TORBA TORİK TORNA TORTU TORUL TORUM TORUN TOSUN TOSYA TOTAL TOTEM TOYCA TOYCU TOYGA TOZAN TOZLU TOZMA TÖREL",
+    "TÖREN TÖRPÜ TÖVBE TÖZEL TRAFO TRAKE TRANS TRANŞ TRATA TREND TRİKO TROMP TRÖST TUFAN TUGAY TUĞCU TUĞLA TUĞLU",
+    "TUĞRA TUHAF TULUK TULUM TULUP TUMAN TUMBA TUNİK TUNUS TURAÇ TURAN TURBA TURBO TURFA TURNA TURNE TURNO TURŞU",
+    "TURTA TUŞLU TUTAÇ TUTAK TUTAM TUTAR TUTKU TUTMA TUTUK TUTUM TUTUŞ TUTYA TUVAL TUYUĞ TUZAK TUZCU TUZLA TUZLU",
+    "TUZSU TÜFEK TÜKEN TÜLEK TÜMCE TÜMEL TÜMEN TÜMEY TÜMÖR TÜMÜR TÜNEK TÜNEL TÜNME TÜPÇÜ TÜPLÜ TÜRAP TÜRBE TÜREL",
+    "TÜREM TÜREV TÜRKİ TÜRKÜ TÜRLÜ TÜRÜM TÜTME TÜTSÜ TÜTÜN TÜVAN TÜVİT TÜYLÜ TÜYME TÜYSÜ TÜZEL TÜZÜK TVİST UCUBE",
+    "UÇARI UÇKUN UÇKUR UÇMAK UÇMAN UÇSUZ UÇUCU UĞRAK UĞRAŞ UĞRUN UKALA UKNUM ULAMA ULEMA ULUFE ULUMA UMACI UMMAK",
+    "UMMAN UMUMİ UNLUK UNSUR UNVAN URBAN URGAN USANÇ USARE USKUR USSAL USULİ UŞKUN UŞŞAK UTANÇ UTMAK UYARI UYGAR",
+    "UYGUN UYGUR UYLUK UYMAK UYMAZ UYRUK UYSAL UYUMA UZAMA UZLET UZLUK UZMAN UZZAL ÜCRET ÜÇGEN ÜÇGÜL ÜÇKAT ÜÇLER",
+    "ÜÇLÜK ÜÇTAŞ ÜDEBA ÜFLEÇ ÜĞRÜM ÜLFET ÜLGER ÜLKER ÜLSER ÜMERA ÜMMET ÜMRAN ÜNDEŞ ÜNİTE ÜNLEM ÜNSÜZ ÜNVAN ÜRDÜN",
+    "ÜREME ÜREMİ ÜRGÜP ÜRKEK ÜRKME ÜRKÜŞ ÜRÜME ÜRYAN ÜSERA ÜSKÜF ÜSKÜP ÜSLUP ÜSTAT ÜSTEL ÜSTLÜ ÜSTÜN ÜŞENÇ ÜŞMEK",
+    "ÜŞÜME ÜTMEK ÜTÜCÜ ÜTÜLÜ ÜZERE ÜZERİ ÜZGÜN ÜZLÜK ÜZMEK ÜZÜCÜ ÜZÜNÇ VACİP VADUZ VAGON VAHİM VAHİT VAHİY VAHŞİ",
+    "VAKAR VAKFE VAKIA VAKIF VAKİT VAKUM VAKUR VALİZ VALLA VALÖR VANLI VAPUR VARAK VARAN VARDA VARGI VARIŞ VARİL",
+    "VARİS VARİT VARMA VAROŞ VARTA VARTO VASAT VASIF VASIL VAŞAK VATAN VATKA VATOZ VAZIH VEBAL VECİH VECİZ VEÇHE",
+    "VEDİA VEFAT VEHİM VEKİL VELET VELUR VELUT VENÜS VERDİ VEREM VEREV VERGİ VERİM VERİŞ VERİT VERME VEZİN VEZİR",
+    "VEZNE VICIK VİDEO VİGLA VİLLA VİRAJ VİRAL VİRAN VİRÜS VİSAL VİSKİ VİŞNE VİTES VİTİR VİYAK VİYOL VİZON VİZÖR",
+    "VOKAL VOLAN VOLTA VONOZ VOTKA VOYVO VUKUF VULVA VURAÇ VURGU VURMA VURUK VURUŞ VUSUL VUZUH VÜCUT VÜRUT VÜSAT",
+    "YABAN YABGU YAFTA YAĞAR YAĞCI YAĞIR YAĞIŞ YAĞIZ YAĞLI YAĞMA YAĞSI YAHEY YAHNİ YAHŞİ YAHUT YAKIM YAKIN YAKIŞ",
+    "YAKIT YAKİN YAKMA YAKUT YALAK YALAN YALAZ YALIM YALIN YALIZ YALPA YALPI YAMAÇ YAMAK YAMAN YAMÇI YAMUK YANAK",
+    "YANAL YANAY YANAZ YANCI YANGI YANIK YANIŞ YANIT YANKI YANLI YANMA YANSI YAPAK YAPAY YAPIK YAPIM YAPIŞ YAPIT",
+    "YAPMA YARAK YARAN YARAR YARAŞ YARDA YAREN YARGI YARIK YARIM YARIN YARIŞ YARKA YARMA YASAK YASAL YASİN YASLI",
+    "YASMA YASSI YAŞAM YAŞÇA YAŞIT YAŞLI YATAK YATAY YATÇI YATIK YATIM YATIR YATIŞ YATMA YATSI YAVAN YAVAŞ YAVER",
+    "YAVRU YAVSI YAVUZ YAYAN YAYGI YAYIK YAYIM YAYIN YAYIŞ YAYLA YAYLI YAYMA YAZAR YAZGI YAZIK YAZIM YAZIN YAZIR",
+    "YAZIŞ YAZIT YAZMA YEDEK YEDİL YEDİZ YEDME YEGAH YEGAN YEĞEN YEĞİN YEĞNİ YEKDÜ YEKTA YEKUN YELEÇ YELEK YELİN",
+    "YELLİ YELME YELVE YEMCİ YEMEK YEMEN YEMİN YEMİŞ YENGE YENGİ YENİK YENLİ YENME YEREL YEREY YERGİ YERLİ YERME",
+    "YEŞİL YEŞİM YETER YETİK YETİM YETKE YETKİ YETME YEVMİ YEYGİ YEZİT YIĞIN YIĞIŞ YIĞMA YIKIK YIKIM YIKIŞ YIKMA",
+    "YILAN YILGI YILIK YILKI YILMA YIRIK YİĞİT YİRİK YİRMİ YİTİK YİTİM YİTİŞ YİTME YİVLİ YİYİM YİYİŞ YOBAZ YOĞUN",
+    "YOKÇU YOKSA YOKUM YOKUŞ YOLAK YOLCU YOLLU YOLMA YOLUK YOMRA YONCA YONGA YONMA YONTU YORGA YORMA YORTU YORUM",
+    "YOSMA YOSUN YÖNEY YÖNLÜ YÖRÜK YUDUM YUFKA YUKAÇ YULAF YULAR YUMAK YUMMA YUMRU YUMUK YUNAK YUNAN YUNMA YUNUS",
+    "YURDU YUTAK YUTMA YUTUM YUTUŞ YUVAK YUVAR YUVGU YÜKÇÜ YÜKLÜ YÜKÜM YÜKÜN YÜLGÜ YÜLÜK YÜNLÜ YÜREK YÜRÜK YÜSRÜ",
+    "YÜZDE YÜZER YÜZEY YÜZLÜ YÜZME YÜZÜK YÜZÜŞ ZABIT ZABİT ZAFER ZAĞAR ZAĞCI ZAĞLI ZAHİR ZAHİT ZAHME ZALİM ZAMAN",
+    "ZAMİR ZAMLI ZAMME ZANKA ZANLI ZARAR ZARCI ZARİF ZARSI ZARTA ZATEN ZAYIF ZEBAN ZEBRA ZEBUN ZEBUR ZECİR ZECRİ",
+    "ZEFİR ZEHAP ZEHİR ZEKAT ZEKER ZELİL ZELVE ZEMİN ZENCİ ZENNE ZERDE ZERRE ZEVAL ZEVAT ZEVCE ZEYİL ZIBIN ZIHLI",
+    "ZIMBA ZIMNİ ZIPIR ZIPKA ZIRVA ZİFAF ZİFİN ZİFİR ZİFOS ZİGON ZİGOT ZİHAF ZİHİN ZİHNİ ZİKİR ZİLLİ ZİMMİ ZİNDE",
+    "ZİRAİ ZİRVE ZİYAN ZLOTİ ZOMBİ ZONAL ZORBA ZORCA ZORGU ZORLA ZORLU ZORUN ZUHUR ZULÜM ZURNA ZÜBDE ZÜHAL ZÜHRE",
+    "ZÜHUL ZÜKAM ZÜLAL ZÜLÜF ZÜMRE ZÜPPE ZÜRRA ZÜYUF"
+  ],
+  "6": [
+    "ABAJUR ABAKÜS ABANMA ABARTI ABDEST ABLUKA ABSÜRT ACAYİP ACENTE ACIKLI ACİLEN AÇACAK AÇELYA AÇIKÇA AÇILIM",
+    "AÇILIŞ ADACIK ADALET ADANMA ADAPTE ADİLİK AFACAN AFAKAN AFERİN AFİŞÇİ AFİYET AFOROZ AFRİKA AĞABEY AĞAÇLI",
+    "AĞLAMA AĞRILI AHESTE AHİLİK AHİRET AHLAKİ AİLEVİ AJANDA AKARSU AKASYA AKBABA AKIBET AKILCI AKILLI AKINCI",
+    "AKINTI AKITAÇ AKLAMA AKRABA AKSAMA AKSİNE AKTRİS AKTÜEL ALACAK ALAMET ALANYA ALAŞIM ALAYCI ALBİNO ALÇILI",
+    "ALEMCİ ALENEN ALERJİ ALEVLİ ALFABE ALIMLI ALINTI ALIŞIK ALKALİ ALTLIK ALTMIŞ ALYANS AMAÇLI AMASRA AMASYA",
+    "AMATÖR AMAZON AMBALE AMBLEM AMENNA AMETAL AMİRAL AMORTİ ANALIK ANALİZ ANALOG ANANAS ANARŞİ ANASON ANÇÜEZ",
+    "ANGORA ANIRMA ANİDEN ANJİYO ANKARA ANLATI ANONİM ANTİKA APAÇIK APARAT APAYRI APOLET ARALIK ARANJE ARAYIŞ",
+    "ARAYÜZ ARBEDE ARINMA ARITIM ARITMA ARKALI ARTİST ARTVİN ARZULU ASALET ASAYİŞ ASETAT ASETON ASFALT ASGARİ",
+    "ASILLI ASİTLİ ASKERİ ASKILI ASLİYE AŞERME AŞİKAR AŞİRET AŞİYAN ATARLI ATEİST ATEŞLİ ATILIM ATIŞMA ATLAMA",
+    "ATMACA ATOMİK ATÖLYE AVANAK AVANTA AVATAR AVLAMA AVRUPA AVUKAT AVUNTU AVUTMA AYARLI AYIRMA AYKIRI AYNISI",
+    "AYRICA AZALMA AZICIK AZİMET AZİMLİ BADANA BADİRE BAĞCIK BAĞDAŞ BAĞDAT BAĞLAÇ BAĞLAM BAĞNAZ BAHANE BAHSET",
+    "BAHŞİŞ BAKAYA BAKICI BAKİYE BAKKAL BALANS BALATA BALAYI BALÇIK BALDIR BALDIZ BALGAM BALİNA BALKAN BALKON",
+    "BALTIK BALYOZ BANDAJ BANKER BARAKA BARBAR BARDAK BARKOD BARMEN BARTIN BASILI BASINÇ BASKET BASKIN BASKÜL",
+    "BASTON BAŞARI BAŞBUĞ BAŞKAN BAŞLIK BAŞROL BAŞTAN BAŞUCU BATERİ BATILI BATMAN BATTAL BAYAĞI BAYGIN BAYKUŞ",
+    "BAYPAS BAYRAK BAYRAM BAYTAR BAZISI BECERİ BEDAVA BEDENİ BEDEVİ BEĞENİ BELALI BELLEK BENCİL BENLİK BENSİZ",
+    "BENZER BENZİN BERAAT BERBAT BERBER BERDUŞ BERRAK BESİLİ BEŞERİ BEŞGEN BEŞLİK BEYGİR BEYLİK BEZGİN BEZMEK",
+    "BIÇKIN BIKKIN BİÇARE BİFTEK BİGUDİ BİKİNİ BİLEME BİLGİÇ BİLGİN BİLİNÇ BİLLUR BİLMEK BİLSEL BİLYON BİNAEN",
+    "BİNGÖL BİNİCİ BİNMEK BİRÇOK BİRDEN BİRİSİ BİRKAÇ BİRLİK BİTKİN BİTLİS BİTMEK BİTTER BİYELİ BİZZAT BLOKAJ",
+    "BLÖFÇÜ BODRUM BOĞMAK BOĞUCU BOKSÖR BOLLUK BOMBOŞ BONCUK BONKÖR BORÇLU BORDRO BORNOZ BOSTAN BOŞLUK BOŞNAK",
+    "BOYACI BOYALI BOYAMA BOYKOT BOYLAM BOYNUZ BOZACI BOZAYI BOZGUN BOZKIR BÖBREK BÖLÜCÜ BROŞÜR BUDALA BUDAMA",
+    "BUDİST BUĞDAY BUĞULU BUHRAN BULGAR BULGUR BULMAK BULVAR BURADA BURASI BURÇAK BURDUR BURKMA BURKUK BURSLU",
+    "BUYRUK BUYURU BUZLUK BÜKLÜM BÜLBÜL BÜLTEN BÜRYAN BÜYÜCÜ BÜYÜLÜ BÜYÜME BÜZMEK CAFCAF CAKALI CAMBAZ CANDAN",
+    "CANEVİ CANİCE CANSIZ CARİYE CAZİBE CEBİRE CEFALI CELLAT CEMAAT CENNET CERRAH CETVEL CEVHER CEYLAN CEZALI",
+    "CIMBIZ CIRNIK CIVATA CIZBIZ CİDDEN CİKLET CİLALI CİLLOP CİLTLİ CİNGÖZ CİNNET CİSMEN CİVARI CİVCİV COŞKUN",
+    "CÖMERT CUMHUR CÜHELA CÜMBÜŞ CÜZDAN ÇAĞDAŞ ÇAĞRIM ÇAKILI ÇAKMAK ÇALMAK ÇAMLIK ÇAPALI ÇAPKIN ÇAPRAZ ÇAPSIZ",
+    "ÇARÇUR ÇARPAN ÇARPIM ÇARPIŞ ÇARŞAF ÇATICI ÇATILI ÇATLAK ÇAVDAR ÇAYEVİ ÇAYLAK ÇAYLIK ÇEKİCİ ÇEKMEK ÇEKPAS",
+    "ÇELENK ÇELTİK ÇEMBER ÇENGEL ÇENTİK ÇERKEZ ÇETELE ÇEVRİM ÇEYREK ÇIĞLIK ÇIKMAZ ÇIKRIK ÇINGAR ÇIPLAK ÇIRPMA",
+    "ÇITÇIT ÇİFTÇİ ÇİĞDEM ÇİLELİ ÇİMDİK ÇİPURA ÇİRKEF ÇİRKİN ÇİVİLİ ÇİZMEK ÇOKGEN ÇOKLUK ÇÖKMEK ÇÖLYAK ÇÖMLEK",
+    "ÇÖPSÜZ ÇÖZMEK ÇÖZÜCÜ ÇÜRÜME DAĞEVİ DAĞLIK DAHİCE DAHİLİ DAKİKA DAKSİL DALGIÇ DALGIN DALMAK DALYAN DAMALI",
+    "DAMPER DAMSIZ DANDİK DANSÇI DANSÖZ DANTEL DAPDAR DARGIN DARLIK DAVACI DAVALI DAYALI DAZLAK DEBBAĞ DECCAL",
+    "DEFANS DEFİLE DEFİNE DEFOLU DEFTER DEGAJE DEĞNEK DEHŞET DEJAVU DEKONT DEKORE DELEGE DELGEÇ DELİCE DELMEK",
+    "DEMLİK DEMODE DENEME DENSİZ DEPREM DERECE DERGAH DERHAL DERİCİ DERMAN DERTLİ DERVİŞ DESPOT DESTAN DESTEK",
+    "DESTUR DEŞARJ DETONE DEVASA DEVLET DEVRAN DEVRİM DEYYUS DIŞARI DIŞSAL DİKİLİ DİKKAT DİLBER DİLSİZ DİMDİK",
+    "DİNAMO DİNDAR DİNGİL DİNGİN DİNMEK DİNSEL DİPÇİK DİPSİZ DİREKT DİRENÇ DİRHEM DİRSEK DİSKET DİŞLEK DİŞSİZ",
+    "DİVANE DİZAYN DİZGİN DİZİLİ DİZLİK DİZMEK DOÇENT DOĞMAK DOKSAN DOKTOR DOKULU DOKUMA DOLAMA DOLAYI DOLGUN",
+    "DOLMAK DOLMEN DOLMUŞ DOMİNE DOMİNO DONATI DOPİNG DOSTÇA DOYGUN DOYMAK DOYMAZ DÖKMEK DÖNMEK DÖRDÜZ DÖRTLÜ",
+    "DÖŞELİ DÖŞEME DÖVMEK DÖVÜCÜ DUAYEN DUBLAJ DUBLÖR DURGUN DURMAK DUTLUK DUYURU DÜELLO DÜĞMÜK DÜMDÜZ DÜRBÜN",
+    "DÜRTME DÜRÜST DÜSTUR DÜŞKÜN DÜŞMAN DÜŞSEL DÜZİNE DÜZLEM DÜZLÜK DÜZMEK EBABİL EBELİK EBRULİ ECNEBİ ECZACI",
+    "ECZANE EDEPLİ EDİNİM EDİRNE EDİTÖR EFELİK EFENDİ EFSANE EGEMEN EGOİST EGZAMA EĞİLİM EĞİMLİ EĞİNTİ EĞİTİM",
+    "EĞİTME EĞRİLİ EKARTE EKOLOG EKSERİ EKSPER EKSTRA EKSTRE EKŞİME ELAZIĞ ELBİSE ELEMAN ELMACI ELMALI ELVEDA",
+    "EMANET EMEKÇİ EMEKLİ EMPATİ EMPOZE ENDEKS ENDİŞE ENERJİ ENİŞTE EPEYCE ERİNME ERİŞİM ERİŞTE ERİTME ERKETE",
+    "ERMENİ EROTİK ERTESİ ESASEN ESASLI ESİNTİ ESKİCİ ESKİME ESKİMO ESKRİM ESNEME EŞEYLİ EŞİKÇİ EŞİNME EŞKİYA",
+    "EŞLEME EŞYALI ETAPLI ETİKET ETKİLİ ETKİME ETOBUR EVCİLİ EVCİME EVELCE EVİRME EVLİYA EVVELA EYALET EYLEME",
+    "EZGİLİ EZİLME EZİNTİ FAKTÖR FALAKA FANİLA FARAZİ FARKLI FAŞİZM FATURA FAYTON FEODAL FERACE FERSİZ FERYAT",
+    "FETTAN FEYYAZ FINDIK FIRSAT FISTIK FITRAT FİİLEN FİKREN FİLETO FİLTRE FİNCAN FİNİKE FİRARİ FİSKOS FİSTAN",
+    "FLORÜR FONDİP FORMAL FORMAT FORMÜL FORVET FOSFAT FOSFOR FRANSA FRİTÖZ FUKARA FUTBOL FUTSAL FUZULİ FÜZYON",
+    "GADDAR GAFLET GALERİ GALİBA GAMMAZ GAMSIZ GANYAN GARSON GASSAL GAYELİ GAYRET GAZETE GECECİ GEÇİCİ GEÇMİŞ",
+    "GELGİT GELMEK GEMİCİ GEOLOG GERÇEK GERDAN GERGİN GERİCİ GETİRİ GEVEZE GEVREK GEVŞEK GEZGİN GEZMEK GIYABİ",
+    "GIYBET GİDİCİ GİRDAP GİRMEK GİTMEK GİZLEM GİZLİK GLÜTEN GOFRET GORALI GÖÇEBE GÖÇMEN GÖKSEL GÖMLEK GÖMMEK",
+    "GÖMÜLÜ GÖNDER GÖRECE GÖRKEM GÖRMEK GÖRSEL GÖRÜCÜ GÖTÜRÜ GÖZLEM GÖZLÜK GRAFİK GRAMAJ GRANİT GRANÜL GRİBAL",
+    "GURBET GÜBREM GÜÇLÜK GÜÇSÜZ GÜDÜLÜ GÜLLAÇ GÜLÜNÇ GÜMRÜK GÜNCEL GÜNDEM GÜNDÜZ GÜNLÜK GÜRBÜZ GÜRGEN GÜTMEK",
+    "GÜVENÇ GÜZİDE HADİSE HADSİZ HAFIZA HAİNCE HAKSIZ HALICI HALİFE HALKÇI HALLAÇ HALSİZ HALTER HAMASİ HAMİLE",
+    "HAMLIK HANÇER HANEFİ HANGAR HANLIK HANTAL HARABE HARAMİ HARDAL HARELİ HARİCİ HARİKA HARMAN HASILA HASRET",
+    "HASSAS HAŞERE HAŞHAŞ HAŞMET HATALI HATIRA HATTAT HAVALE HAVALI HAVARİ HAYALI HAYDUT HAYLAZ HAYRAN HAYRAT",
+    "HAYVAN HAZİNE HEDİYE HEKRES HELYUM HENDEK HEPTEN HERCAİ HERKES HEYBET HEYKEL HIRSIZ HİBRİT HİÇBİR HİDDET",
+    "HİJYEN HİKAYE HİLECİ HİLELİ HİMAYE HİMMET HİPNOZ HİSSİZ HİTABE HİZALI HİZMET HORMON HORTUM HOSTES HOŞNUT",
+    "HOYRAT HURAFE HUSUSİ HUYSUZ HÜKMEN HÜNKAR HÜSRAN IKINMA ISINMA ISIRIK ISIRMA ISITMA IŞIKÇI IŞIKLI IŞILTI",
+    "IZGARA İBADET İBARET İBİBİK İCABET İCAZET İCRAAT İÇECEK İÇERİK İÇGÜDÜ İÇİNDE İÇKİCİ İÇKİLİ İFTİRA İGUANA",
+    "İĞRENÇ İHANET İKAMET İKİLEM İKİNCİ İKİNDİ İKİZLİ İLAÇLI İLETİM İLGİLİ İLGİNÇ İLİŞKİ İLTİCA İMANLI İMZALI",
+    "İNATÇI İNDEKS İNFİAL İNSANİ İNŞAAT İNTİBA İNZİVA İPEKSİ İPOTEK İRONİK İSİLİK İSİMLİ İSKELE İSLAMİ İSTİFA",
+    "İSTİLA İŞARET İŞBAŞI İŞLEME İŞVELİ İŞYERİ İTALYA İTİBAR İTİDAL İTİKAT İTİRAF İTİRAZ İYİLİK İZAFET İZAHAT",
+    "İZİNLİ İZOTOP JAMBON JANJAN JARGON JEOLOG JÖLELİ JÜBİLE JÜLYEN KABACA KABARE KABİLE KADEME KADİFE KADRAJ",
+    "KADRAN KAFEİN KAFKAS KAFTAN KAİNAT KAKTÜS KALBUR KALICI KALİTE KALKAN KALKIŞ KALMAK KALORİ KALYON KAMERA",
+    "KAMPÇI KAMYON KANADA KANDİL KANEPE KANTAR KANTİN KANUNİ KANYON KAOTİK KAPALI KAPARİ KAPICI KAPLAN KAPORA",
+    "KAPSAM KAPSÜL KAPTAN KARATE KARBON KARDEŞ KARPUZ KARŞIT KARTAL KARTEL KASABA KASKET KASTEN KAŞAĞI KAŞKOL",
+    "KAŞMER KAŞMİR KATANA KATMAN KATMER KATRAN KAUÇUK KAVRAM KAVŞAK KAYGAN KAYISI KAYKAY KAYMAK KAYNAK KAYTAN",
+    "KAZANÇ KAZMAK KEÇELİ KEKEME KEKLİK KELİME KEPENK KERPİÇ KERTME KERVAN KESİCİ KESKİN KESMEK KEŞKÜL KETÇAP",
+    "KEVGİR KILÇIK KINAMA KIRBAÇ KIRGIZ KIRICI KIRSAL KISACA KISMEN KISMET KITLIK KIVRIK KIYMET KIZGIN KIZMAK",
+    "KİLİSE KİLOLU KİMLİK KİNDAR KİRACI KİRPİK KLASİK KLASÖR KLAVYE KLİNİK KLORÜR KOBALT KOÇLUK KOKONA KOKULU",
+    "KOLALI KOLLUK KOLTUK KOMBİN KOMEDİ KOMİTE KOMPLE KOMUTA KONFOR KONGRE KONSER KONSEY KONSOL KONTAK KONTES",
+    "KONTÖR KONTRA KONVOY KORKAK KORNEA KORONA KORSAN KORUMA KOSTÜM KOŞMAK KOVBOY KOVMAK KOYMAK KOZMOS KÖKTEN",
+    "KÖRFEZ KÖŞELİ KRAVAT KREMSİ KRİKET KRİPTO KRİTER KRİTİK KRONİK KUAFÖR KULUNÇ KULÜBE KUMPAS KUMRAL KUMSAL",
+    "KUNDAK KUNDUZ KURBAN KURNAZ KURŞUN KURUCU KURULU KUSKUS KUTSAL KUTULU KUVARS KUVVET KUYRUK KUZGUN KÜLHAN",
+    "KÜLLÜK KÜLTÜR KÜNEFE KÜRKÇÜ KÜRTAJ KÜSKÜN KÜSMEK KÜSTAH LAHANA LAKAYT LAKTOZ LASTİK LAVABO LAVMAN LAYLAK",
+    "LEJYON LEOPAR LEVREK LEYLEK LEZZET LİBERO LİMONİ LİSANS LİSELİ LİTYUM LOHUSA LOJMAN LOSYON LÜBNAN LÜTFEN",
+    "MACERA MADENİ MAĞARA MAĞLUP MAĞRUR MAHÇUP MAHKUM MAHLAS MAHSUL MAHŞER MAHZEN MAKALE MAKBUL MAKBUZ MAKİNE",
+    "MAKSAT MAKYAJ MAKYÖZ MALİYE MANALI MANDAL MANGAL MANİSA MANİTA MANTAR MANTIK MANUEL MARDİN MARİNA MARİNE",
+    "MARKAJ MARKET MARPUÇ MASKOT MASRAF MATARA MATİNE MATKAP MATRAH MAYHOŞ MAYMUN MAZBUT MAZGAL MEBLAĞ MECLİS",
+    "MECMUA MEÇHUL MEDENİ MEDYUM MEFTUN MEKRUH MEKTEP MELODİ MELTEM MENDİL MENSUP MERCEK MERHEM MERKEZ MERMER",
+    "MERSİN MERTÇE MESAFE MESCİT MEŞALE MEŞGUL MEŞREP MEVLÜT MEVSİM MEYDAN MEZGİT MEZHEP MIZIKA MIZRAP MİĞFER",
+    "MİHRAP MİKROP MİKSER MİKTAR MİLLET MİLYAR MİLYON MİMARİ MİMOZA MİNDER MİNYON MİTİNG MİZAHİ MODERN MONTAJ",
+    "MUAMMA MUCİZE MUHTAR MUSİKİ MUSLUK MUTFAK MUTSUZ MÜCBİR MÜDDET MÜMKÜN MÜSAİT MÜŞKÜL NADİDE NAFİLE NAKAVT",
+    "NALBUR NAMERT NANELİ NANKÖR NARKOZ NAVLUN NAYLON NEBATİ NEBULA NEFRET NEPTÜN NEREDE NERESİ NERGİS NESNEL",
+    "NEŞELİ NEŞTER NETİCE NİSPET NİTRAT NİZAMİ NOKSAN NORVEÇ NÖTRON NUMARA NURSUZ ODAKLI ODUNCU OKLAVA OKULLU",
+    "OKUMUŞ OLAYLI OLTACI OLUMLU OLUŞUM OMURGA ONARIM ONAYLI ONBAŞI ONUNCU ORALIK ORANLI ORANTI ORİJİN ORKİDE",
+    "ORUÇLU OTELCİ OTOBAN OTOBÜS OTOMAT OTONOM OTOYOL OTURAK OTURUM OVALIK OYMALI OYUNCU ÖDENEK ÖDEVLİ ÖĞRETİ",
+    "ÖĞÜTME ÖLÇÜCÜ ÖLÇÜLÜ ÖNCEKİ ÖNEMLİ ÖNERGE ÖNERME ÖNSEZİ ÖPÜCÜK ÖRFSEL ÖRGÜLÜ ÖRTÜLÜ ÖTÜŞME ÖYLECE ÖZENLİ",
+    "ÖZENTİ ÖZVERİ PAHALI PAKLIK PANCAR PANJUR PANZER PAPYON PARALI PARDON PARFÜM PARİTE PARKUR PARLAK PARMAK",
+    "PARODİ PAROLA PASPAS PASTEL PATENT PATİKA PATLAK PATPAT PATRON PAYDAŞ PAYDOS PEÇELİ PEKALA PEKMEZ PELTEK",
+    "PERHİZ PERVAZ PETROL PEYNİR PIRASA PİDECİ PİJAMA PİKSEL PİNPON PİRİNÇ PİSLİK PİSTON PİŞKİN PİŞMAN PİYADE",
+    "PİYANO PİYASA PLAKÇI PLAKET PLANET PLANLI PLATİN PLAZMA POETİK POĞAÇA POLİÇE PONPON POPLİN PORSUK PORTAL",
+    "PORTRE POSTER POSTİŞ PRATİK PRİZMA PROFİL PROMİL PROTEZ PROTON PUDİNG PULSUZ PUSULA PÜSKÜL RADYAL RADYUM",
+    "RAFİNE RAĞBET RAĞMEN RAHMAN RAHMET REÇETE REÇİNE REFORM REHBER REHİNE REKLAM REKTÖR RENKLİ REPLİK RESMEN",
+    "RESSAM RETİNA REVANİ REYHAN REZERV RIHTIM RİSKLİ RİTMİK RİTÜEL ROKFOR RÖVANŞ RUHANİ RUHSAL RUHSAT RUMELİ",
+    "RÜŞVET RÜZGAR SAATÇİ SABOTE SAÇMAK SADAKA SADECE SAFARİ SAFLIK SAĞDIÇ SAĞLAM SAĞLIK SAĞMAK SAHABE SAHİCİ",
+    "SAHLEP SALATA SALKIM SALMAK SAMİMİ SAMSUN SANAYİ SANDAL SANDIK SANİYE SANSAR SANSÜR SAPKIN SARHOŞ SARKAÇ",
+    "SARKIK SARMAL SATICI SAYDAM SAYMAK SAZLIK SEÇİCİ SEÇİLİ SEÇKİN SEÇMEN SEFERİ SEKANS SEKSEK SEKSEN SEKTÖR",
+    "SEMBOL SENSÖR SERPME SERVET SERVİS SESSİZ SESTEŞ SEVİYE SEVMEK SEYREK SEYYAH SEYYAR SEZMEK SINAMA SIRDAŞ",
+    "SİFTAH SİGARA SİGORT SİLMEK SİLÜET SİNCAP SİNEMA SİNMEK SİNYAL SİSTEM SİYAHİ SİYAMİ SİYASİ SLOGAN SMAÇÖR",
+    "SMOKİN SODYUM SOHBET SOKRAT SOLGUN SOLMAK SOLUMA SOMALİ SONDAJ SONSUZ SORGUN SORMAK SOSYAL SOVYET SOYADI",
+    "SOYMAK SÖKMEK SÖNMEK SÖYLEM SÖZCÜK SÖZLÜK SPİKER SPİRAL SPORCU STABİL STATİK STERİL STOKÇU STÜDYO SULTAN",
+    "SUNGUR SUNUCU SURİYE SUYOLU SÜLALE SÜLFÜR SÜMBÜL SÜMSÜK SÜNEPE SÜNGER SÜRÇME SÜRGÜN SÜRÜCÜ SÜTLAÇ SÜTYEN",
+    "SÜZGEÇ SÜZMEK ŞAHANE ŞAHBAZ ŞAHSEN ŞAKACI ŞALGAM ŞALTER ŞALVAR ŞAMDAN ŞANSLI ŞAPŞAL ŞARJÖR ŞAŞKIN ŞAŞLIK",
+    "ŞAŞMAK ŞEBEKE ŞEFFAF ŞEFKAT ŞEFLİK ŞEHVET ŞELALE ŞENLİK ŞERBET ŞERİAT ŞERİFE ŞEVVAL ŞEYTAN ŞIRNAK ŞİMŞEK",
+    "ŞİPŞAK ŞİRKET ŞİŞKİN ŞİŞMEK ŞİVELİ ŞÖHRET ŞUURLU ŞÜKRAN TABELA TABİAT TABLET TABURE TAHKİK TAHLİL TAHMİN",
+    "TAHRİK TAHRİP TAHSİL TAHSİS TAKILI TAKLİT TAKMAK TAKSİM TAKTİK TAKVİM TALEBE TAMPON TANDEM TANDIR TANIMA",
+    "TANITI TANKÇI TANKER TAPULU TARAMA TARİFE TARTAR TASLAK TASVİR TAŞKIN TATMİN TATSIZ TAVALI TAVŞAN TAYFUN",
+    "TAZYİK TEBDİL TEBLİĞ TEBRİK TECRİT TEDAVİ TEDBİR TEFECİ TEFSİR TEĞMEN TEHDİT TEKBİR TEKİLA TEKLİF TEKMİL",
+    "TEKNİK TEKRAR TEKTAŞ TELAFİ TELAŞE TELKİN TELSİZ TEMAŞA TEMBEL TEMBİH TEMKİN TEMMUZ TEMSİL TENDON TENZİH",
+    "TEORİK TEPMEK TERAZİ TERCİH TERLİK TERMOS TERTİP TESLİM TEŞBİH TEŞVİK TEVAZU TEVRAT TIKNAZ TIRMIK TIRNAK",
+    "TIRPAN TİCARİ TİFTİK TİMSAH TİŞÖRT TİTREK TOLERE TOMBİK TOMBUL TONTON TOPLAM TOPRAK TOPTAN TORPİL TOSTÇU",
+    "TOZLUK TÖHMET TRAFİK TRAJİK TRAPEZ TURİST TURİZM TUTKUN TUZSUZ TÜCCAR TÜRBAN TÜRKÇE TÜRKÇÜ TÜTMEK UCUZCU",
+    "UÇURUM UĞRAŞI UĞULTU ULAŞIM ULUSAL UMUTLU URANÜS USTURA UYANIK UYANMA UYKUCU UYUŞUK UZANTI UZAYLI UZYALI",
+    "ÜÇLEME ÜÇÜNCÜ ÜFÜRÜK ÜLKÜCÜ ÜMİTLİ ÜRETİM ÜTOPİK ÜTÜSÜZ ÜYELİK ÜZÜMLÜ ÜZÜNTÜ VADELİ VAFALI VAHŞET VALİDE",
+    "VAMPİR VANTUZ VARLIK VASITA VATANİ VAZİFE VERMEK VERNİK VESİKA VESİLE VİCDAN VİRGÜL VİTRİN VİZYON VOLKAN",
+    "VOLTAJ VUKUAT VURMAK VUSLAT YAĞMUR YAĞSIZ YAKICI YAKMAK YALAKA YALNIZ YAMALI YANGIN YANMAK YAPICI YAPMAK",
+    "YAPRAK YARASA YARGIÇ YARMAK YASAMA YASTIK YATILI YATMAK YAYGIN YAYMAK YAYVAN YAZICI YAZLIK YAZMAK YEGANE",
+    "YELKEN YENMEK YETKİN YETMEK YETMİŞ YIKICI YIKMAK YILDIZ YOĞURT YOKLUK YOKSUL YOLDAŞ YOLLUK YOLMAK YORGAN",
+    "YORMAK YOZGAT YÖNTEM YUMRUK YUTMAK YÜKLEM YÜKSEK YÜZGEÇ YÜZMEK YÜZYIL ZABITA ZAHMET ZAMANE ZAMBAK ZANAAT",
+    "ZEBANİ ZEMZEM ZENGİN ZEVKLİ ZEVZEK ZEYTİN ZIPKIN ZIRHLI ZİFİRİ ZİNCİR ZİRAAT ZİRZOP ZİYNET ZORAKİ ZÜMRÜT",
+    "ZÜRAFA"
+  ]
+}
+  </script>
+  <script>
+    'use strict';
+
+    const MAX_GUESSES = 6;
+    const LENGTHS = [4, 5, 6];
+    const STORAGE_KEY = 'kelimele.v1';
+    const LETTER = /^[A-ZÇĞİÖŞÜ]$/u;
+    const markLabel = { correct: 'doğru yerde', present: 'farklı yerde', absent: 'eşleşmedi' };
+    const markRank = { absent: 1, present: 2, correct: 3 };
+    const byId = id => document.getElementById(id);
+    const wordPool = JSON.parse(byId('word-pool').textContent);
+    const answerPool = JSON.parse(byId('answer-pool').textContent);
+    const dictionary = new Set(Object.values(wordPool).flatMap(lines => lines.join(' ').split(' ')));
+    const answerLists = Object.fromEntries(LENGTHS.map(length => [length, answerPool[length].join(' ').split(' ')]));
+    const randomChoice = values => values[Math.floor(Math.random() * values.length)];
+    const unaccented = { Â: 'A', Î: 'İ', Û: 'U' };
+    const upper = text => text.normalize('NFC').toLocaleUpperCase('tr-TR').replace(/[ÂÎÛ]/gu, letter => unaccented[letter]);
+
+    const board = byId('board');
+    const keyboard = byId('keyboard');
+    const lengthSelect = byId('length');
+    const surrenderButton = byId('surrender');
+    const message = byId('message');
+    const restartDialog = byId('restart');
+    const resultPanel = byId('round-result');
+    const themeButton = byId('theme');
+    const announcement = byId('announcement');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const keys = new Map();
+    let tiles = [];
+    const steps = [];
+    let confirmRoundAction;
+    let revealing = null;
+    let displayedResult = '';
+
+    function isMode(mode) {
+      return mode === 'random' || LENGTHS.some(length => String(length) === mode);
+    }
+
+    function newRound(mode, previousAnswer) {
+      const length = mode === 'random' ? randomChoice(LENGTHS) : Number(mode);
+      const candidates = answerLists[length].filter(word => word !== previousAnswer);
+      return { answer: randomChoice(candidates), guesses: [], draft: '' };
+    }
+
+    function status(round) {
+      if (round.guesses.at(-1) === round.answer) return 'won';
+      if (round.guesses.length === MAX_GUESSES) return 'lost';
+      return round.surrendered === true ? 'surrendered' : 'playing';
+    }
+
+    function sanitizeCount(value) {
+      return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    }
+
+    function readState(serialized) {
+      let saved;
+      try {
+        saved = JSON.parse(serialized);
+      } catch {
+        saved = null;
+      }
+      const mode = isMode(saved?.mode) ? saved.mode : 'random';
+      const theme = ['light', 'dark'].includes(saved?.theme) ? saved.theme : null;
+      const round = saved?.round;
+      const stats = {
+        losses: sanitizeCount(saved?.stats?.losses),
+        surrenders: sanitizeCount(saved?.stats?.surrenders),
+        wins: Array.from({ length: MAX_GUESSES }, (_, i) => sanitizeCount(saved?.stats?.wins?.[i])),
+      };
+      const validRound = typeof round?.answer === 'string' &&
+        (mode === 'random' || round.answer.length === Number(mode)) &&
+        dictionary.has(round.answer) &&
+        Array.isArray(round.guesses) && round.guesses.length <= MAX_GUESSES &&
+        round.guesses.every(word => typeof word === 'string' && word.length === round.answer.length && dictionary.has(word)) &&
+        (round.guesses.indexOf(round.answer) === -1 || round.guesses.indexOf(round.answer) === round.guesses.length - 1);
+
+      if (!validRound) return { mode, theme, stats, round: newRound(mode) };
+      const validDraft = typeof round.draft === 'string' && round.draft.length <= round.answer.length &&
+        [...round.draft].every(letter => LETTER.test(letter)) && status(round) === 'playing';
+      return { mode, theme, stats, round: { ...round, draft: validDraft ? round.draft : '' } };
+    }
+
+    function load() {
+      try {
+        return readState(localStorage.getItem(STORAGE_KEY));
+      } catch {
+        return readState(null);
+      }
+    }
+
+    let state = load();
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Oyun, tarayıcı depolaması kapalıyken de çalışır.
+      }
+    }
+
+    function renderTheme() {
+      const theme = state.theme ?? 'dark';
+      document.documentElement.dataset.theme = theme;
+      themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
+      themeButton.title = theme === 'dark' ? 'Açık moda geç' : 'Karanlık moda geç';
+      document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#110d1c' : '#f4f0fb';
+    }
+
+    function animate(element, frames, timing) {
+      if (!reducedMotion.matches) return element.animate?.(frames, timing);
+    }
+
+    function animateBoardEntry() {
+      tiles.forEach((row, y) => row.forEach((tile, x) => {
+        animate(tile, [{ opacity: .45, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], {
+          duration: 225, delay: y * 24 + x * 15, easing: 'ease-out', fill: 'backwards',
+        });
+      }));
+    }
+
+    function score(guess, answer) {
+      const remaining = new Map();
+      const marks = [...guess].map((letter, index) => {
+        if (letter === answer[index]) return 'correct';
+        const unmatched = answer[index];
+        remaining.set(unmatched, (remaining.get(unmatched) || 0) + 1);
+        return 'absent';
+      });
+      for (const [index, letter] of [...guess].entries()) {
+        const count = remaining.get(letter) || 0;
+        if (marks[index] === 'correct' || count === 0) continue;
+        marks[index] = 'present';
+        remaining.set(letter, count - 1);
+      }
+      return marks;
+    }
+
+    function makeBoard() {
+      board.style.setProperty('--letters', state.round.answer.length);
+      board.replaceChildren();
+      tiles = Array.from({ length: MAX_GUESSES }, (_, rowIndex) => {
+        const row = document.createElement('div');
+        row.className = 'board-row';
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', `Tahmin ${rowIndex + 1}`);
+        board.append(row);
+        return Array.from({ length: state.round.answer.length }, (_, position) => {
+          const tile = document.createElement('span');
+          tile.className = 'tile';
+          tile.style.setProperty('--position', position);
+          row.append(tile);
+          return tile;
+        });
+      });
+    }
+
+    function makeKeyboard() {
+      const rows = [
+        [...'ERTYUIOPĞÜ'],
+        [...'ASDFGHJKLŞİ'],
+        [...'ZCVBNMÖÇ', 'Backspace'],
+      ];
+      for (const letters of rows) {
+        const row = document.createElement('div');
+        row.className = 'key-row';
+        for (const letter of letters) {
+          const key = document.createElement('button');
+          key.type = 'button';
+          key.className = 'key';
+          key.dataset.key = letter;
+          if (letter === 'Backspace') {
+            key.setAttribute('aria-label', 'Sil');
+            key.classList.add('backspace');
+            key.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-7-7 7-7Z"/><path d="m12 9 6 6m0-6-6 6"/></svg>';
+          } else {
+            key.textContent = letter;
+          }
+          keys.set(letter, key);
+          row.append(key);
+        }
+        keyboard.append(row);
+      }
+    }
+
+    function mark(element, value) {
+      if (value) element.dataset.mark = value;
+      else delete element.dataset.mark;
+    }
+
+    function showMessage(text = '', tone = '') {
+      message.textContent = text;
+      message.dataset.tone = tone;
+    }
+
+    function rejectGuess(text) {
+      showMessage(text, 'error');
+      animate(tiles[state.round.guesses.length][0].parentElement, [
+        { translate: '0 0' }, { translate: '-6px 0' }, { translate: '6px 0' },
+        { translate: '-4px 0' }, { translate: '4px 0' }, { translate: '0 0' },
+      ], { duration: 280, easing: 'ease-out' });
+    }
+
+    function render() {
+      const { round, mode } = state;
+      const phase = status(round);
+      const playing = phase === 'playing';
+      const isRevealing = revealing !== null;
+      const used = round.guesses.length;
+      const keyMarks = new Map();
+      if (tiles[0]?.length !== round.answer.length) makeBoard();
+      lengthSelect.value = mode;
+      lengthSelect.disabled = isRevealing;
+      surrenderButton.disabled = isRevealing;
+      surrenderButton.hidden = !playing && !isRevealing;
+      board.setAttribute('aria-busy', String(isRevealing));
+      byId('round-length').textContent = mode === 'random' ? `${round.answer.length} harf · ` : '';
+      byId('attempts').textContent = playing ? `${MAX_GUESSES - used} hak kaldı` : `${used}/${MAX_GUESSES} tahmin`;
+      steps.forEach((step, index) => {
+        step.toggleAttribute('data-used', index < used);
+        step.toggleAttribute('data-current', playing && index === used);
+      });
+
+      tiles.forEach((row, index) => {
+        const submitted = round.guesses[index];
+        const active = playing && !isRevealing && index === used;
+        const flipping = revealing?.index === index;
+        const letters = submitted || (active ? round.draft : '');
+        const marks = submitted ? score(submitted, round.answer) : [];
+        row[0].parentElement.toggleAttribute('data-active', active);
+
+        row.forEach((tile, position) => {
+          const letter = letters[position] || '';
+          const result = marks[position];
+          if (tile.textContent !== letter) tile.textContent = letter;
+          tile.toggleAttribute('data-filled', Boolean(letter));
+          tile.toggleAttribute('data-caret', active && position === letters.length);
+          tile.toggleAttribute('data-revealing', flipping);
+          tile.setAttribute('aria-hidden', String(!letter));
+          mark(tile, result);
+          if (result) {
+            tile.setAttribute('role', 'img');
+            tile.setAttribute('aria-label', `${letter}, ${markLabel[result]}`);
+            if (!flipping && markRank[result] > (markRank[keyMarks.get(letter)] || 0)) keyMarks.set(letter, result);
+          } else {
+            tile.removeAttribute('role');
+            tile.removeAttribute('aria-label');
+          }
+        });
+      });
+
+      for (const [letter, key] of keys) {
+        const result = keyMarks.get(letter);
+        key.disabled = !playing && !isRevealing;
+        mark(key, result);
+        if (LETTER.test(letter)) key.setAttribute('aria-label', result ? `${letter}, ${markLabel[result]}` : letter);
+      }
+
+      showMessage();
+      renderResult(round, isRevealing ? 'playing' : phase);
+    }
+
+    function renderResult({ answer, guesses }, phase) {
+      const finished = phase !== 'playing';
+      keyboard.hidden = finished;
+      resultPanel.hidden = !finished;
+      if (!finished) {
+        displayedResult = '';
+        return;
+      }
+      const result = `${phase}/${answer}/${guesses.length}`;
+      if (displayedResult === result) return;
+      displayedResult = result;
+
+      const won = phase === 'won';
+      resultPanel.dataset.outcome = phase;
+      byId('result-trophy').hidden = !won;
+      byId('result-heading').textContent = {
+        won: 'Kelimeyi buldun!',
+        lost: 'Hakların bitti',
+        surrendered: 'Pes ettin',
+      }[phase];
+      byId('result-copy').textContent = won ? `${guesses.length}. tahminde bildin.` : 'Doğru kelime';
+      const word = byId('result-word');
+      word.hidden = won;
+      word.setAttribute('aria-label', `Doğru kelime: ${answer}`);
+      word.replaceChildren(...[...(won ? '' : answer)].map((letter, position) => {
+        const tile = document.createElement('span');
+        tile.className = 'result-letter';
+        tile.textContent = letter;
+        tile.style.setProperty('--position', position);
+        return tile;
+      }));
+      const colors = ['var(--primary)', 'var(--present)', 'var(--accent)', '#9d96fa', '#ef9ecb'];
+      const particles = !won || reducedMotion.matches ? [] : Array.from({ length: 28 }, (_, index) => {
+        const piece = document.createElement('i');
+        piece.style.setProperty('--x', `${4 + (index * 37 % 93)}%`);
+        piece.style.setProperty('--drift', `${(index * 41 % 100) - 50}px`);
+        piece.style.setProperty('--spin', `${index % 2 ? 410 : -350}deg`);
+        piece.style.setProperty('--duration', `${1100 + (index * 83 % 570)}ms`);
+        piece.style.setProperty('--delay', `${index * 43 % 550}ms`);
+        piece.style.setProperty('--confetti-color', colors[index % colors.length]);
+        return piece;
+      });
+      byId('confetti').replaceChildren(...particles);
+    }
+
+    function renderStats() {
+      const { wins, losses, surrenders } = state.stats;
+      const totalWon = wins.reduce((total, count) => total + count, 0);
+      const played = totalWon + losses + surrenders;
+      byId('played').textContent = played;
+      byId('wins').textContent = totalWon;
+      byId('losses').textContent = losses;
+      byId('surrenders').textContent = surrenders;
+      byId('rate').textContent = played ? `%${Math.round(totalWon * 100 / played)}` : '%0';
+      const max = Math.max(1, ...wins);
+      byId('distribution').replaceChildren(...wins.map((count, index) => {
+        const line = document.createElement('li');
+        const attempt = document.createElement('span');
+        const bar = document.createElement('span');
+        attempt.textContent = index + 1;
+        bar.textContent = count;
+        bar.className = 'bar';
+        bar.toggleAttribute('data-empty', count === 0);
+        bar.style.setProperty('--share', `${count * 100 / max}%`);
+        line.append(attempt, bar);
+        return line;
+      }));
+    }
+
+    async function recordGuess() {
+      const { round, stats } = state;
+      if (!dictionary.has(round.draft)) {
+        save();
+        rejectGuess('Bu kelime sözlükte yok. Harfleri düzenle.');
+        return;
+      }
+
+      const word = round.draft;
+      round.guesses.push(word);
+      round.draft = '';
+      const phase = status(round);
+      if (phase === 'won') stats.wins[round.guesses.length - 1]++;
+      if (phase === 'lost') stats.losses++;
+      save();
+      const turn = { index: round.guesses.length - 1 };
+      revealing = turn;
+      render();
+
+      const flips = tiles[turn.index].flatMap(tile => (tile.getAnimations?.() ?? [])
+        .filter(animation => animation.animationName === 'tile-reveal'));
+      await Promise.allSettled(flips.map(animation => animation.finished));
+      if (revealing !== turn) return;
+      if (phase !== 'playing') {
+        const summary = phase === 'won'
+          ? `Kelimeyi ${round.guesses.length}. tahminde buldun!`
+          : `Hakların bitti. Doğru kelime ${round.answer}.`;
+        await showEndOfRound(turn, summary);
+        return;
+      }
+      revealing = null;
+      render();
+      const details = score(word, round.answer).map((result, index) => `${word[index]} ${markLabel[result]}`);
+      announcement.textContent = `${round.guesses.length}. tahmin. ${details.join(', ')}.`;
+    }
+
+    async function showEndOfRound(turn, summary, moveFocus = false) {
+      const exit = animate(keyboard, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px)' }], {
+        duration: 175, easing: 'ease-in', fill: 'forwards',
+      });
+      if (exit) {
+        await exit.finished.catch(() => {});
+        exit.cancel();
+      }
+      if (revealing !== turn) return;
+
+      const focusWasOnKeyboard = keyboard.contains(document.activeElement);
+      revealing = null;
+      render();
+      announcement.textContent = summary;
+      if ((moveFocus || focusWasOnKeyboard) && !document.querySelector('dialog[open]')) {
+        byId('result-restart').focus({ preventScroll: true });
+      }
+    }
+
+    function handleKey(key) {
+      const { round } = state;
+      if (revealing || status(round) !== 'playing') return;
+      if (key === 'Backspace') {
+        if (!round.draft) return;
+        round.draft = round.draft.slice(0, -1);
+      } else {
+        if (!LETTER.test(key) || round.draft.length === round.answer.length) return;
+        round.draft += key;
+      }
+      render();
+      animate(keys.get(key), [{ scale: '.94' }, { scale: '1' }], { duration: 145 });
+      if (LETTER.test(key)) {
+        const tile = tiles[round.guesses.length][round.draft.length - 1];
+        animate(tile, [{ scale: '.87' }, { scale: '1.08', offset: .65 }, { scale: '1' }], { duration: 165 });
+      }
+      if (round.draft.length === round.answer.length) recordGuess();
+      else save();
+    }
+
+    function startRound(mode) {
+      state.round = newRound(mode, state.round.answer);
+      state.mode = mode;
+      announcement.textContent = '';
+      save();
+      render();
+      animateBoardEntry();
+      board.focus({ preventScroll: true });
+    }
+
+    function promptRoundAction(action, surrender = false) {
+      confirmRoundAction = action;
+      byId('restart-title').textContent = surrender ? 'Pes etmek istiyor musun?' : 'Yeni oyun başlatılsın mı?';
+      byId('restart-copy').textContent = surrender
+        ? 'Doğru kelime açılacak ve bu oyun istatistiklerine pes edilen oyun olarak eklenecek.'
+        : 'Mevcut tahminlerin silinecek ve yeni uzunlukla bir oyun başlayacak.';
+      byId('confirm-restart').textContent = surrender ? 'Pes et' : 'Yeni oyun';
+      restartDialog.showModal();
+    }
+
+    function requestRound(mode) {
+      if (revealing) return;
+      const inProgress = state.round.guesses.length || state.round.draft.length;
+      if (status(state.round) === 'playing' && inProgress) {
+        lengthSelect.value = state.mode;
+        promptRoundAction(() => startRound(mode));
+        return;
+      }
+      startRound(mode);
+    }
+
+    function surrenderRound() {
+      const { round, stats } = state;
+      if (revealing || status(round) !== 'playing') return;
+      round.surrendered = true;
+      round.draft = '';
+      stats.surrenders++;
+      save();
+
+      const turn = {};
+      revealing = turn;
+      render();
+      showEndOfRound(turn, `Pes ettin. Doğru kelime ${round.answer}.`, true);
+    }
+
+    for (let i = 0; i < MAX_GUESSES; i++) {
+      const step = document.createElement('i');
+      steps.push(step);
+      byId('steps').append(step);
+    }
+    makeKeyboard();
+    renderTheme();
+    render();
+    animateBoardEntry();
+    if (state.round.draft.length === state.round.answer.length) recordGuess();
+    else save();
+
+    themeButton.addEventListener('click', () => {
+      state.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      renderTheme();
+      save();
+      animate(themeButton, [{ rotate: '-24deg', scale: '.88' }, { rotate: '0deg', scale: '1' }], { duration: 245, easing: 'ease-out' });
+    });
+    keyboard.addEventListener('pointerdown', event => {
+      if (event.target.closest('button')) event.preventDefault();
+    });
+    keyboard.addEventListener('click', event => {
+      const key = event.target.closest('button[data-key]');
+      if (key) handleKey(key.dataset.key);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
+          document.querySelector('dialog[open]') ||
+          event.target.closest('select, input, textarea, [contenteditable="true"]')) return;
+
+      const key = event.key.length === 1 ? upper(event.key) : event.key;
+      if (key === 'Backspace' || LETTER.test(key)) {
+        event.preventDefault();
+        if (LETTER.test(key) && event.target.closest('button') && status(state.round) === 'playing') {
+          board.focus({ preventScroll: true });
+        }
+        handleKey(key);
+      }
+    });
+
+    lengthSelect.addEventListener('change', () => requestRound(lengthSelect.value));
+    surrenderButton.addEventListener('click', () => {
+      if (state.round.guesses.length || state.round.draft.length) promptRoundAction(surrenderRound, true);
+      else surrenderRound();
+    });
+    byId('confirm-restart').addEventListener('click', () => {
+      if (!restartDialog.open) return;
+      restartDialog.close();
+      confirmRoundAction();
+    });
+    byId('result-restart').addEventListener('click', () => startRound(state.mode));
+    document.querySelectorAll('[data-dialog]').forEach(button => {
+      button.addEventListener('click', () => {
+        if (button.dataset.dialog === 'stats') renderStats();
+        byId(button.dataset.dialog).showModal();
+      });
+    });
+    document.querySelectorAll('[data-close]').forEach(button => {
+      button.addEventListener('click', () => button.closest('dialog').close());
+    });
+    window.addEventListener('storage', event => {
+      if (event.key !== STORAGE_KEY) return;
+      revealing = null;
+      state = readState(event.newValue);
+      if (restartDialog.open) restartDialog.close();
+      renderTheme();
+      render();
+      if (byId('stats').open) renderStats();
+    });
+
+    if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(error => {
+        console.warn('Kelimele çevrimdışı kullanım için hazırlanamadı.', error);
+      });
+    }
+  </script>
+</body>
+</html>
