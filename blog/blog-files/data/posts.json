@@ -1,7 +1,25 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-08T11:16:36.990Z",
+  "updatedAt": "2026-12-01T22:39:15.106Z",
   "items": [
+    {
+      "id": "960e9815d97f",
+      "title": "Bir PDF Dosyası Yapay Zekâyı Ele Geçirebilir mi? Prompt Injection Nedir?",
+      "link": "https://medium.com/@hakancengiz/bir-pdf-dosyas%C4%B1-yapay-zek%C3%A2y%C4%B1-ele-ge%C3%A7irebilir-mi-prompt-injection-nedir-960e9815d97f",
+      "localUrl": "yazi/bir-pdf-dosyasi-yapay-zekayi-ele-gecirebilir-mi-prompt-injection-nedir/",
+      "pubDate": "2026-12-01T21:04:09.000Z",
+      "categories": [
+        "prompt-injection-attack",
+        "pdf",
+        "writing-prompts",
+        "yapay-zeka",
+        "ai"
+      ],
+      "series": null,
+      "thumbnail": "https://cdn-images-1.medium.com/max/1024/1*PRAi4DREpbhD__PyGaE9Qg.png",
+      "description": "Bir yapay zekâya PDF dosyası yüklediğinizi düşünün. Ondan yalnızca dosyayı incelemesini ve önemli noktaları özetlemesini istiyorsunuz. Yapay zekâ belgeyi açıyor, sayfaları okuyor ve birkaç saniye sonra size bir cevap veriyor. Ancak ortada küçük bir sorun var. PDF dosyasının içerisinde, sizin değil başka birinin yazdığı talimatlar bulunuyor. Üstelik bu talimatlar doğrudan yapay zekâya hitap ediyor. Yapay zekâ bu talimatları belgenin bir parçası olarak değerlendirmek yerine kendisine verilmiş yeni",
+      "wordCount": 1734
+    },
     {
       "id": "0c73c5a4166e",
       "title": "MCP Nedir ve Neyi Değiştiriyor?",
